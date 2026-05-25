@@ -1,0 +1,39 @@
+<Window x:Class="OpenSearchGUI.Views.Dialogs.SettingsDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Impostazioni IA" Width="400" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner" ResizeMode="NoResize"
+        Background="{StaticResource ContentBgBrush}"
+        FontFamily="Segoe UI">
+    <StackPanel Margin="24">
+        <TextBlock Text="Impostazioni GitHub Copilot" FontSize="18" FontWeight="Bold"
+                   Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,20"/>
+
+        <TextBlock Text="Token GitHub Copilot (PAT)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+        <PasswordBox x:Name="TxtToken" Style="{StaticResource ModernPasswordBoxStyle}" Margin="0,0,0,14"/>
+
+        <TextBlock Text="Modello IA" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+        <ComboBox x:Name="CmbModel" Margin="0,0,0,20" Padding="8,6">
+            <ComboBoxItem Content="gpt-4o-mini" IsSelected="True"/>
+            <ComboBoxItem Content="gpt-4o"/>
+            <ComboBoxItem Content="o1-mini"/>
+            <ComboBoxItem Content="o1-preview"/>
+        </ComboBox>
+
+        <TextBlock Text="Nota: Usa un token GitHub con permessi per GitHub Models." 
+                   FontSize="11" Foreground="#9AA5B4" TextWrapping="Wrap" Margin="0,0,0,20"/>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+                <ColumnDefinition Width="8"/>
+                <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <Button Grid.Column="1" Content="Annulla" Style="{StaticResource SecondaryButtonStyle}"
+                    Padding="16,8" Click="OnCancel"/>
+            <Button Grid.Column="3" Content="Salva" Style="{StaticResource PrimaryButtonStyle}"
+                    Padding="20,8" Click="OnSave" IsDefault="True"/>
+        </Grid>
+    </StackPanel>
+</Window>

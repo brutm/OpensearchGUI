@@ -1,0 +1,367 @@
+<Window x:Class="OpenSearchGUI.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:OpenSearchGUI.ViewModels"
+        xmlns:views="clr-namespace:OpenSearchGUI.Views"
+        Title="OpenSearch GUI" Height="780" Width="1280" MinWidth="900" MinHeight="600"
+        Background="{StaticResource ContentBgBrush}"
+        FontFamily="Segoe UI">
+
+    <Window.DataContext>
+        <vm:MainViewModel/>
+    </Window.DataContext>
+
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="260" MinWidth="220" MaxWidth="360"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <!-- ═══════════════════════════ SIDEBAR ═══════════════════════════ -->
+        <Grid Grid.Column="0" Background="{StaticResource SidebarBgBrush}">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Logo / Header -->
+            <Border Grid.Row="0" Padding="16,18,16,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="OpenSearch GUI" FontSize="17" FontWeight="Bold"
+                                   Foreground="White"/>
+                        <TextBlock Text="Cluster Manager" FontSize="11" Foreground="#6B8BA4" Margin="0,2,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="⚙" Style="{StaticResource IconButtonStyle}"
+                            Foreground="#6B8BA4" FontSize="18" Padding="4"
+                            VerticalAlignment="Top"
+                            Command="{Binding OpenSettingsCommand}"
+                            ToolTip="Impostazioni IA"/>
+                </Grid>
+            </Border>
+
+            <!-- Connections + Indices -->
+            <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
+                <StackPanel Margin="8,0">
+
+                    <!-- Connections Section -->
+                    <Grid Margin="4,8,4,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="CONNESSIONI" FontSize="10" FontWeight="Bold"
+                                   Foreground="#4A6278" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                        <Button Grid.Column="1" Content="+" Style="{StaticResource IconButtonStyle}"
+                                Foreground="#4A90D9" FontSize="18" Width="26" Height="26"
+                                Command="{Binding AddConnectionCommand}"
+                                ToolTip="Nuova connessione"/>
+                    </Grid>
+
+                    <ItemsControl ItemsSource="{Binding Connections}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Margin="0,1" CornerRadius="6" Padding="10,7" Cursor="Hand">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsMouseOver" Value="True">
+                                                    <Setter Property="Background" Value="{StaticResource SidebarItemHoverBrush}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <!-- Status dot -->
+                                        <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,0,8,0"
+                                                 VerticalAlignment="Center">
+                                            <Ellipse.Style>
+                                                <Style TargetType="Ellipse">
+                                                    <Setter Property="Fill" Value="#4A6278"/>
+                                                </Style>
+                                            </Ellipse.Style>
+                                        </Ellipse>
+                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                            <TextBlock Text="{Binding Name}" Foreground="#CBD5E0"
+                                                       FontSize="13" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding DisplayUrl}" Foreground="#4A6278"
+                                                       FontSize="10"/>
+                                        </StackPanel>
+                                        <Button Grid.Column="2" Content="▶" Width="22" Height="22"
+                                                Style="{StaticResource IconButtonStyle}"
+                                                Foreground="{StaticResource AccentLightBrush}" FontSize="10"
+                                                Command="{Binding DataContext.ConnectCommand,
+                                                    RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="Connetti"/>
+                                        <Button Grid.Column="3" Content="✎" Width="22" Height="22"
+                                                Style="{StaticResource IconButtonStyle}"
+                                                Foreground="#6B8BA4" FontSize="12"
+                                                Command="{Binding DataContext.EditConnectionCommand,
+                                                    RelativeSource={RelativeSource AncestorType=Window}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="Modifica"/>
+                                    </Grid>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- Indices Section (visible when connected) -->
+                    <StackPanel Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisConverter}}">
+                        <Separator Style="{StaticResource SidebarSeparatorStyle}" Margin="4,10,4,6"/>
+                        <Grid Margin="4,0,4,4">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="INDICI" FontSize="10" FontWeight="Bold"
+                                       Foreground="#4A6278" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                            <Button Grid.Column="1" Content="+" Style="{StaticResource IconButtonStyle}"
+                                    Foreground="#4A90D9" FontSize="18" Width="26" Height="26"
+                                    Command="{Binding CreateIndexCommand}" ToolTip="Nuovo indice"/>
+                            <Button Grid.Column="2" Content="↺" Style="{StaticResource IconButtonStyle}"
+                                    Foreground="#6B8BA4" FontSize="14" Width="26" Height="26"
+                                    Command="{Binding RefreshIndicesCommand}" ToolTip="Aggiorna"/>
+                        </Grid>
+
+                           <TextBox Text="{Binding IndexFilterText, UpdateSourceTrigger=PropertyChanged}"
+                                   Style="{StaticResource ModernTextBoxStyle}"
+                                   Margin="8,0,8,8" Height="28" Padding="6,2" FontSize="11"
+                                   Tag="Filtra indici..." />
+
+                         <!-- Sezione Preferiti -->
+                         <TextBlock Text="PREFERITI" Foreground="#4A6278" FontSize="10" FontWeight="Bold" Margin="10,4,0,4"
+                                    Visibility="{Binding FavoriteIndices, Converter={StaticResource NullToVisConverter}}"/>
+                         <ItemsControl ItemsSource="{Binding FavoriteIndices}">
+                             <ItemsControl.ItemTemplate>
+                                 <DataTemplate>
+                                     <Border Margin="0,1" CornerRadius="6" Padding="10,6" Cursor="Hand">
+                                         <Border.InputBindings>
+                                             <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding DataContext.OpenIndexCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                         </Border.InputBindings>
+                                         <Border.Style>
+                                             <Style TargetType="Border">
+                                                 <Setter Property="Background" Value="Transparent"/>
+                                                 <Style.Triggers>
+                                                     <Trigger Property="IsMouseOver" Value="True">
+                                                         <Setter Property="Background" Value="{StaticResource SidebarItemHoverBrush}"/>
+                                                     </Trigger>
+                                                 </Style.Triggers>
+                                             </Style>
+                                         </Border.Style>
+                                         <Grid>
+                                             <Grid.ColumnDefinitions>
+                                                 <ColumnDefinition Width="Auto"/>
+                                                 <ColumnDefinition Width="*"/>
+                                                 <ColumnDefinition Width="Auto"/>
+                                             </Grid.ColumnDefinitions>
+                                             <Ellipse Grid.Column="0" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center" Fill="{StaticResource SuccessBrush}"/>
+                                             <StackPanel Grid.Column="1">
+                                                 <Grid>
+                                                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                     <TextBlock Grid.Column="0" Text="{Binding Name}" Foreground="#CBD5E0" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                     <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Width="20" Height="20" Margin="4,0,0,0"
+                                                             Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                                         <TextBlock Text="★" Foreground="#FFD700" FontSize="14" VerticalAlignment="Center"/>
+                                                     </Button>
+                                                 </Grid>
+                                                 <TextBlock Foreground="#4A6278" FontSize="10">
+                                                     <Run Text="{Binding DocsCount, StringFormat='{}{0:N0} docs', Mode=OneWay}"/>
+                                                     <Run Text=" · "/>
+                                                     <Run Text="{Binding StoreSizeDisplay, Mode=OneWay}"/>
+                                                 </TextBlock>
+                                             </StackPanel>
+                                             <Button Grid.Column="2" Content="🗑" Style="{StaticResource IconButtonStyle}" Width="22" Height="22" Foreground="#6B3A3A" FontSize="11"
+                                                     Command="{Binding DataContext.DeleteIndexCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                         </Grid>
+                                     </Border>
+                                 </DataTemplate>
+                             </ItemsControl.ItemTemplate>
+                         </ItemsControl>
+
+                         <!-- Divisore se ci sono preferiti -->
+                         <Border Height="1" Background="#263347" Margin="10,8" Visibility="{Binding FavoriteIndices, Converter={StaticResource NullToVisConverter}}"/>
+
+                         <!-- Sezione Altri Indici -->
+                         <TextBlock Text="ALTRI INDICI" Foreground="#4A6278" FontSize="10" FontWeight="Bold" Margin="10,8,0,4"/>
+                         <ItemsControl ItemsSource="{Binding NormalIndices}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Margin="0,1" CornerRadius="6" Padding="10,6" Cursor="Hand">
+                                        <Border.InputBindings>
+                                            <MouseBinding MouseAction="LeftDoubleClick" Command="{Binding DataContext.OpenIndexCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        </Border.InputBindings>
+                                        <Border.Style>
+                                            <Style TargetType="Border">
+                                                <Setter Property="Background" Value="Transparent"/>
+                                                <Style.Triggers>
+                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                        <Setter Property="Background" Value="{StaticResource SidebarItemHoverBrush}"/>
+                                                    </Trigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </Border.Style>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+                                            <Ellipse Grid.Column="0" Width="7" Height="7" Margin="0,0,8,0" VerticalAlignment="Center">
+                                                <Ellipse.Style>
+                                                    <Style TargetType="Ellipse">
+                                                        <Setter Property="Fill" Value="{StaticResource WarningBrush}"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Health}" Value="green"><Setter Property="Fill" Value="{StaticResource SuccessBrush}"/></DataTrigger>
+                                                            <DataTrigger Binding="{Binding Health}" Value="red"><Setter Property="Fill" Value="{StaticResource DangerBrush}"/></DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Ellipse.Style>
+                                            </Ellipse>
+                                            <StackPanel Grid.Column="1">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0" Text="{Binding Name}" Foreground="#CBD5E0" FontSize="12" TextTrimming="CharacterEllipsis"/>
+                                                    <Button Grid.Column="1" Style="{StaticResource IconButtonStyle}" Width="20" Height="20" Margin="4,0,0,0" Opacity="0.5"
+                                                            Command="{Binding DataContext.ToggleFavoriteCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}">
+                                                        <TextBlock Text="☆" Foreground="#40FFFFFF" FontSize="14" VerticalAlignment="Center"/>
+                                                    </Button>
+                                                </Grid>
+                                                <TextBlock Foreground="#4A6278" FontSize="10">
+                                                    <Run Text="{Binding DocsCount, StringFormat='{}{0:N0} docs', Mode=OneWay}"/>
+                                                    <Run Text=" · "/>
+                                                    <Run Text="{Binding StoreSizeDisplay, Mode=OneWay}"/>
+                                                </TextBlock>
+                                            </StackPanel>
+                                            <Button Grid.Column="2" Content="🗑" Style="{StaticResource IconButtonStyle}" Width="22" Height="22" Foreground="#6B3A3A" FontSize="11"
+                                                    Command="{Binding DataContext.DeleteIndexCommand, RelativeSource={RelativeSource AncestorType=Window}}" CommandParameter="{Binding}"/>
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </StackPanel>
+            </ScrollViewer>
+
+            <!-- Bottom status bar -->
+            <Border Grid.Row="2" Padding="12,8" BorderBrush="#263347" BorderThickness="0,1,0,0">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4"
+                                Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisConverter}}">
+                        <Ellipse Width="8" Height="8" Fill="{StaticResource SuccessBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding SelectedConnection.Name}" Foreground="#CBD5E0" FontSize="11"/>
+                        <Button Content="Disconnetti" Style="{StaticResource IconButtonStyle}"
+                                Foreground="{StaticResource DangerBrush}" FontSize="10"
+                                Margin="8,0,0,0" Command="{Binding DisconnectCommand}"/>
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4"
+                                Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisConverter}}">
+                        <Ellipse Width="8" Height="8" Fill="#4A6278" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                        <TextBlock Text="Non connesso" Foreground="#4A6278" FontSize="11"/>
+                    </StackPanel>
+                    <TextBlock Text="{Binding StatusMessage}" Foreground="#6B8BA4" FontSize="10"
+                               TextTrimming="CharacterEllipsis"/>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Splitter -->
+        <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Center"
+                      Background="{StaticResource BorderBrush}" VerticalAlignment="Stretch"/>
+
+        <!-- ═══════════════════════════ MAIN CONTENT ═══════════════════════════ -->
+        <Grid Grid.Column="2">
+            <!-- Top toolbar (when connected) -->
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Background="White" BorderBrush="{StaticResource BorderBrush}"
+                    BorderThickness="0,0,0,1" Padding="16,8"
+                    Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisConverter}}">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Button Content="← Torna" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="10,5" FontSize="12" Margin="0,0,12,0"
+                                Command="{Binding GoBackCommand}"
+                                Visibility="{Binding ActiveView, Converter={StaticResource StringEqualsVisConverter}, ConverterParameter='query'}"/>
+                        <Button Content="🌐  Cluster" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="10,5" FontSize="12" Margin="0,0,6,0"
+                                Command="{Binding ShowClusterViewCommand}"/>
+                        <Button Content="⚡  Query" Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="10,5" FontSize="12" Margin="0,0,6,0"
+                                Command="{Binding ShowQueryViewCommand}"
+                                IsEnabled="{Binding IsConnected}"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <ProgressBar IsIndeterminate="True" Width="80" Height="4" Margin="0,0,10,0"
+                                     Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"
+                                     Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource TextSecondaryBrush}"
+                                   FontSize="12" VerticalAlignment="Center" MaxWidth="300"
+                                   TextTrimming="CharacterEllipsis"/>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Content area -->
+            <Grid Grid.Row="1">
+                <!-- Welcome screen -->
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisConverter}}">
+                    <TextBlock Text="🔍" FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,16"/>
+                    <TextBlock Text="OpenSearch GUI" FontSize="28" FontWeight="Bold"
+                               Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                    <TextBlock Text="Seleziona una connessione dalla barra laterale e premi ▶ per iniziare"
+                               Foreground="{StaticResource TextSecondaryBrush}" FontSize="14"
+                               HorizontalAlignment="Center" Margin="0,12,0,24"/>
+                    <Button Content="+ Nuova Connessione" Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Center" Padding="20,10" FontSize="14"
+                            Command="{Binding AddConnectionCommand}"/>
+                </StackPanel>
+
+                <!-- Cluster view -->
+                <views:ClusterView DataContext="{Binding ClusterViewModel}"
+                    Visibility="{Binding DataContext.ActiveView,
+                        RelativeSource={RelativeSource AncestorType=Window},
+                        Converter={StaticResource StringEqualsVisConverter},
+                        ConverterParameter=cluster}"/>
+
+                <!-- Index view -->
+                <views:IndexView DataContext="{Binding IndexViewModel}"
+                    Visibility="{Binding DataContext.ActiveView,
+                        RelativeSource={RelativeSource AncestorType=Window},
+                        Converter={StaticResource StringEqualsVisConverter},
+                        ConverterParameter=index}"/>
+
+                <!-- Query view -->
+                <views:QueryView DataContext="{Binding QueryViewModel}"
+                    Visibility="{Binding DataContext.ActiveView,
+                        RelativeSource={RelativeSource AncestorType=Window},
+                        Converter={StaticResource StringEqualsVisConverter},
+                        ConverterParameter=query}"/>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
