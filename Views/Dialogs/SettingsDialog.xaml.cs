@@ -20,6 +20,15 @@ public partial class SettingsDialog : Window
                 break;
             }
         }
+
+        foreach (System.Windows.Controls.ComboBoxItem item in CmbLanguage.Items)
+        {
+            if (item.Tag?.ToString() == settings.Language)
+            {
+                item.IsSelected = true;
+                break;
+            }
+        }
     }
 
     private void OnSave(object sender, RoutedEventArgs e)
@@ -27,7 +36,8 @@ public partial class SettingsDialog : Window
         Result = new AppSettings
         {
             GitHubToken = TxtToken.Password,
-            AiModel = (CmbModel.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content.ToString() ?? "gpt-4o-mini"
+            AiModel = (CmbModel.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Content?.ToString() ?? "gpt-4o-mini",
+            Language = (CmbLanguage.SelectedItem as System.Windows.Controls.ComboBoxItem)?.Tag?.ToString() ?? "en"
         };
         DialogResult = true;
     }

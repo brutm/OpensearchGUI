@@ -6,6 +6,8 @@ public class AppSettings
 {
     public string GitHubToken { get; set; } = string.Empty;
     public string AiModel { get; set; } = "gpt-4o-mini";
+    public string Language { get; set; } = "en";
+    public List<FavoriteQuery> GlobalFavoriteQueries { get; set; } = new();
 
     public static List<string> AvailableModels { get; } = new()
     {

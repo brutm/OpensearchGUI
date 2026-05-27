@@ -23,31 +23,42 @@
           <TextBlock Margin="12,0,0,0" VerticalAlignment="Center"
                      Foreground="{StaticResource TextSecondaryBrush}" FontSize="13">
             <Run Text="{Binding TotalDocs, StringFormat={}{0:N0}}"/>
-            <Run Text=" documenti — Dimensione: "/>
+            <Run Text="{DynamicResource StrDocumentsSize}"/>
             <Run Text="{Binding StoreSize}" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
           </TextBlock>
         </StackPanel>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
-                    Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}">
-          <TextBlock Text="Caricamento..." FontSize="11"
-                     Foreground="{StaticResource TextSecondaryBrush}"
-                     Margin="0,0,8,0" VerticalAlignment="Center"/>
-          <ProgressBar IsIndeterminate="True" Width="100" Height="4"
-                       Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
+                      Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}">
+            <StackPanel.Style>
+              <Style TargetType="StackPanel">
+                <Style.Triggers>
+                  <DataTrigger Binding="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=Window}}" Value="True">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                  </DataTrigger>
+                </Style.Triggers>
+              </Style>
+            </StackPanel.Style>
+            <TextBlock Text="{DynamicResource StrLoading}" FontSize="11"
+                       Foreground="{StaticResource TextSecondaryBrush}"
+                       Margin="0,0,8,0" VerticalAlignment="Center"/>
+            <ProgressBar IsIndeterminate="True" Width="100" Height="4"
+                         Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+          </StackPanel>
         </StackPanel>
       </Grid>
     </Border>
 
     <!-- Tab content -->
-    <TabControl Grid.Row="1" Style="{StaticResource ModernTabControlStyle}"
-                SelectedValue="{Binding ActiveTab, Mode=TwoWay}"
-                SelectedValuePath="Header">
+    <TabControl x:Name="MainTabControl" Grid.Row="1" Style="{StaticResource ModernTabControlStyle}"
+                SelectedValuePath="Header"
+                SelectionChanged="OnTabSelectionChanged">
       <TabControl.Resources>
         <Style TargetType="TabItem" BasedOn="{StaticResource ModernTabItemStyle}"/>
       </TabControl.Resources>
 
       <!-- ── DOCUMENTS TAB ── -->
-      <TabItem Header="Documenti">
+      <TabItem Header="{DynamicResource StrDocuments}">
         <Grid>
           <Grid.ColumnDefinitions>
             <ColumnDefinition MinWidth="100">
@@ -117,6 +128,7 @@
                   <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="Auto"/>
                   <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
 
                 <!-- AI Query Assistant -->
@@ -141,11 +153,11 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
 
-                    <TextBlock Grid.Column="0" Text="✨ Chiedi all'IA:" VerticalAlignment="Center" 
-                               FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0"/>
+                    <TextBlock Grid.Column="0" Text="{DynamicResource StrAskAi}" VerticalAlignment="Center" 
+                                FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0"/>
                     <TextBox Grid.Column="1" Text="{Binding AiPrompt, UpdateSourceTrigger=PropertyChanged}"
                              Name="AiInput"
-                             Tag="Es: Cercami gli id maggiori di 1000 e status attivo...">
+                             Tag="{DynamicResource StrAiPromptPlaceholder}">
                         <TextBox.InputBindings>
                             <KeyBinding Key="Return" Command="{Binding GenerateAiQueryCommand}"/>
                         </TextBox.InputBindings>
@@ -160,7 +172,7 @@
                             </Style>
                         </TextBox.Style>
                     </TextBox>
-                    <Button Grid.Column="2" Content="Genera Query" Margin="8,0,0,0"
+                    <Button Grid.Column="2" Content="{DynamicResource StrGenerateQuery}" Margin="8,0,0,0"
                             Style="{StaticResource SecondaryButtonStyle}" Padding="12,4"
                             Command="{Binding GenerateAiQueryCommand}"/>
 
@@ -188,12 +200,25 @@
                          Visibility="{Binding UseAdvancedQuery, Converter={StaticResource BoolToVisConverter}}"
                          VerticalAlignment="Top"/>
 
-                <Button Grid.Row="1" Grid.Column="1" Content="Cerca" Margin="8,0,0,0"
-                        Style="{StaticResource PrimaryButtonStyle}"
-                        VerticalAlignment="Top"
-                        Command="{Binding RefreshDocumentsCommand}"/>
+                <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="8,0,0,0">
+                    <Button Content="{DynamicResource StrSearch}" 
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding RefreshDocumentsCommand}"/>
 
-                <StackPanel Grid.Row="1" Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Top">
+                    <Button Command="{Binding OpenFavoritesCommand}"
+                            Style="{StaticResource SecondaryButtonStyle}" Margin="8,0,0,0"
+                            Padding="10,5" ToolTip="{DynamicResource StrFavoriteQueries}"
+                            Click="OnOpenFavorites">
+                        <TextBlock Text="⭐" FontSize="14"/>
+                    </Button>
+                </StackPanel>
+
+                <Button Grid.Row="1" Grid.Column="2" Content="{DynamicResource StrNew}" Margin="8,0,0,0"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        VerticalAlignment="Top"
+                        Command="{Binding AddDocumentCommand}"/>
+
+                <StackPanel Grid.Row="1" Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Top">
                   <Button Command="{Binding OpenExternalEditorCommand}"
                           Style="{StaticResource IconButtonStyle}" Margin="0,0,4,0"
                           ToolTip="Apri editor in finestra esterna"
@@ -240,7 +265,7 @@
                     </TextBlock>
                 </StackPanel>
 
-                <Button Grid.Row="1" Grid.Column="3" Command="{Binding ToggleListMaximizeCommand}"
+                <Button Grid.Row="1" Grid.Column="4" Command="{Binding ToggleListMaximizeCommand}"
                         Style="{StaticResource IconButtonStyle}" Margin="4,0,0,0"
                         VerticalAlignment="Top"
                         ToolTip="Espandi/Ripristina lista">
@@ -260,59 +285,61 @@
               </Grid>
             </Border>
 
-            <!-- Document list -->
-            <Grid Grid.Row="1">
-              <ListBox ItemsSource="{Binding Documents}"
-                       SelectedItem="{Binding SelectedDocument}"
-                       Background="White" BorderThickness="0"
-                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                       Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisConverter}}">
-                <ListBox.ItemTemplate>
-                  <DataTemplate>
-                    <Border Margin="12,6" Background="White" 
-                            BorderBrush="{StaticResource BorderBrush}"
-                            BorderThickness="1" CornerRadius="6"
-                            Padding="12,10">
-                      <Border.Style>
-                        <Style TargetType="Border">
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
-                              <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
-                              <Setter Property="BorderThickness" Value="1.5"/>
-                              <Setter Property="Background" Value="#F0F7FF"/>
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </Border.Style>
-                      <StackPanel>
-                        <TextBlock Text="{Binding Id}" FontFamily="{StaticResource MonoFont}"
-                                   FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"
-                                   TextTrimming="CharacterEllipsis"/>
-                        <TextBlock Text="{Binding Source}" FontSize="11" Margin="0,5,0,0"
-                                   Foreground="{StaticResource TextSecondaryBrush}"
-                                   MaxHeight="60" TextTrimming="CharacterEllipsis"
-                                   FontFamily="{StaticResource MonoFont}"/>
-                      </StackPanel>
-                    </Border>
-                  </DataTemplate>
-                </ListBox.ItemTemplate>
-                <ListBox.ItemContainerStyle>
-                  <Style TargetType="ListBoxItem">
-                    <Setter Property="Padding" Value="0"/>
-                    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-                    <Setter Property="Background" Value="Transparent"/>
-                    <Setter Property="Template">
-                      <Setter.Value>
-                        <ControlTemplate TargetType="ListBoxItem">
-                          <ContentPresenter />
-                        </ControlTemplate>
-                      </Setter.Value>
-                    </Setter>
-                    <EventSetter Event="MouseLeftButtonUp"
-                                 Handler="OnDocumentListItemClick"/>
-                  </Style>
-                </ListBox.ItemContainerStyle>
-              </ListBox>
+             <!-- Document list -->
+             <Grid Grid.Row="1">
+               <ListBox x:Name="DocumentListBox"
+                        ItemsSource="{Binding Documents}"
+                        SelectedItem="{Binding SelectedDocument}"
+                        Background="White" BorderThickness="0"
+                        ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                        SelectionChanged="OnDocumentSelectionChanged"
+                        Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisConverter}}">
+                 <ListBox.ItemTemplate>
+                   <DataTemplate>
+                     <Border Margin="12,6" Background="White" 
+                             BorderBrush="{StaticResource BorderBrush}"
+                             BorderThickness="1" CornerRadius="6"
+                             Padding="12,10">
+                       <Border.Style>
+                         <Style TargetType="Border">
+                           <Style.Triggers>
+                             <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
+                               <Setter Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                               <Setter Property="BorderThickness" Value="1.5"/>
+                               <Setter Property="Background" Value="#F0F7FF"/>
+                             </DataTrigger>
+                           </Style.Triggers>
+                         </Style>
+                       </Border.Style>
+                       <StackPanel>
+                         <TextBlock FontFamily="{StaticResource MonoFont}" FontSize="12" Margin="0,0,0,5">
+                           <Run Text="_id:" Foreground="{StaticResource TextSecondaryBrush}" FontWeight="Normal"/>
+                           <Run Text=" "/>
+                           <Run Text="{Binding Id}" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                         </TextBlock>
+                         <TextBlock Text="{Binding Source}" FontSize="11"
+                                    Foreground="{StaticResource TextSecondaryBrush}"
+                                    MaxHeight="60" TextTrimming="CharacterEllipsis"
+                                    FontFamily="{StaticResource MonoFont}"/>
+                       </StackPanel>
+                     </Border>
+                   </DataTemplate>
+                 </ListBox.ItemTemplate>
+                 <ListBox.ItemContainerStyle>
+                   <Style TargetType="ListBoxItem">
+                     <Setter Property="Padding" Value="0"/>
+                     <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+                     <Setter Property="Background" Value="Transparent"/>
+                     <Setter Property="Template">
+                       <Setter.Value>
+                         <ControlTemplate TargetType="ListBoxItem">
+                           <ContentPresenter />
+                         </ControlTemplate>
+                       </Setter.Value>
+                     </Setter>
+                   </Style>
+                 </ListBox.ItemContainerStyle>
+               </ListBox>
 
               <Border Background="#EEFFFFFF"
                       Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}">
@@ -328,230 +355,260 @@
             </Grid>
 
             <!-- Pagination -->
-            <Border Grid.Row="2" Background="White" BorderBrush="{StaticResource BorderBrush}"
-                    BorderThickness="0,1,0,0" Padding="12,8">
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto"/>
-                  <ColumnDefinition Width="*"/>
-                  <ColumnDefinition Width="Auto"/>
-                </Grid.ColumnDefinitions>
-                <Button Content="← Prec" Style="{StaticResource SecondaryButtonStyle}"
-                        Padding="10,4" FontSize="12"
-                        Command="{Binding PrevPageCommand}"
-                        IsEnabled="{Binding CanPrevPage}"/>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
-                  <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center">
-                    <Run Text="Trovati: "/>
-                    <Run Text="{Binding TotalDocs, StringFormat={}{0:N0}}" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                    <Run Text=" su "/>
-                    <Run Text="{Binding IndexTotalDocs, StringFormat={}{0:N0}}"/>
-                    <Run Text=" — Pagina "/>
-                  </TextBlock>
-                  <TextBox Text="{Binding CurrentPage, Converter={StaticResource PagePlusOneConverter}, UpdateSourceTrigger=LostFocus}"
-                           Style="{StaticResource ModernTextBoxStyle}" Width="40" Height="24" Padding="2,0" 
-                           HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="4,0"
-                           FontSize="12">
-                    <TextBox.InputBindings>
-                      <KeyBinding Key="Return" Command="{Binding RefreshDocumentsCommand}"/>
-                    </TextBox.InputBindings>
-                  </TextBox>
-                  <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center">
-                    <Run Text=" di "/>
-                    <Run Text="{Binding TotalPages, Mode=OneWay}"/>
-                  </TextBlock>
-                </StackPanel>
-                <Button Grid.Column="2" Content="Succ →" Style="{StaticResource SecondaryButtonStyle}"
-                        Padding="10,4" FontSize="12"
-                        Command="{Binding NextPageCommand}"
-                        IsEnabled="{Binding CanNextPage}"/>
-              </Grid>
-            </Border>
+            <Border Grid.Row="2" Padding="12,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                  </Grid.ColumnDefinitions>
+                  <Button Content="{DynamicResource StrPrev}" Style="{StaticResource SecondaryButtonStyle}"
+                          Padding="10,4" FontSize="12"
+                          Command="{Binding PrevPageCommand}"
+                          IsEnabled="{Binding CanPrevPage}"/>
+                  <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center">
+                      <Run Text="{DynamicResource StrFound}"/>
+                      <Run Text=" "/>
+                      <Run Text="{Binding TotalDocs, StringFormat={}{0:N0}}" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                      <Run Text=" "/>
+                      <Run Text="{DynamicResource StrOf}"/>
+                      <Run Text=" "/>
+                      <Run Text="{Binding IndexTotalDocs, StringFormat={}{0:N0}}"/>
+                      <Run Text=" — Pagina "/>
+                    </TextBlock>
+                    <TextBox Text="{Binding CurrentPage, Converter={StaticResource PagePlusOneConverter}, UpdateSourceTrigger=LostFocus}"
+                             Style="{StaticResource ModernTextBoxStyle}" Width="40" Height="24" Padding="2,0" 
+                             HorizontalContentAlignment="Center" VerticalAlignment="Center" Margin="4,0"
+                             FontSize="12">
+                      <TextBox.InputBindings>
+                        <KeyBinding Key="Return" Command="{Binding RefreshDocumentsCommand}"/>
+                      </TextBox.InputBindings>
+                    </TextBox>
+                    <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" VerticalAlignment="Center">
+                      <Run Text=" di "/>
+                      <Run Text="{Binding TotalPages, Mode=OneWay}"/>
+                    </TextBlock>
+                  </StackPanel>
+                  <Button Grid.Column="2" Content="{DynamicResource StrNext}" Style="{StaticResource SecondaryButtonStyle}"
+                          Padding="10,4" FontSize="12"
+                          Command="{Binding NextPageCommand}"
+                          IsEnabled="{Binding CanNextPage}"/>
+                </Grid>
+              </Border>
           </Grid>
 
           <!-- Splitter -->
           <GridSplitter Grid.Column="1" Width="4" HorizontalAlignment="Stretch"
-                        Background="{StaticResource BorderBrush}"/>
+                        Background="{StaticResource BorderBrush}">
+            <GridSplitter.Style>
+                <Style TargetType="GridSplitter">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <DataTrigger Binding="{Binding SelectedDocument, Converter={StaticResource NullToBoolConverter}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsAdding}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </GridSplitter.Style>
+          </GridSplitter>
 
           <!-- Document detail panel -->
-          <Grid Grid.Column="2" Background="White" Visibility="{Binding IsListMaximized, Converter={StaticResource InverseBoolToVisConverter}}">
-            <!-- CASE 1: Document Selected or Editing (Normal detail view) -->
-            <Grid Visibility="{Binding SelectedDocument, Converter={StaticResource NullToVisConverter}}">
-                <Grid.RowDefinitions>
-                  <RowDefinition Height="Auto"/>
-                  <RowDefinition Height="*"/>
-                  <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
+          <Grid Grid.Column="2" Background="White">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <!-- Visibile se c'è un documento - OPPURE se stiamo inserendo - OPPURE se siamo in Query Mode -->
+                        <DataTrigger Binding="{Binding SelectedDocument, Converter={StaticResource NullToBoolConverter}}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding IsAdding}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <DataTrigger Binding="{Binding UseAdvancedQuery}" Value="True">
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </DataTrigger>
+                        <!-- Nascondi se la lista è massimizzata -->
+                        <DataTrigger Binding="{Binding IsListMaximized}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                        </DataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
 
-                <!-- Detail header -->
-                <Border Grid.Row="0" Padding="14,10" BorderBrush="{StaticResource BorderBrush}"
-                        BorderThickness="0,0,0,1">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto"/>
-                      <ColumnDefinition Width="*"/>
-                      <ColumnDefinition Width="Auto"/>
-                      <ColumnDefinition Width="Auto"/>
-                    </Grid.ColumnDefinitions>
-                    <Button Grid.Column="0" Command="{Binding ToggleDetailMaximizeCommand}"
-                            Style="{StaticResource IconButtonStyle}" Margin="0,0,8,0"
-                            ToolTip="Espandi/Ripristina dettaglio">
-                      <TextBlock FontSize="14" Foreground="{StaticResource AccentBrush}">
-                        <TextBlock.Style>
-                          <Style TargetType="TextBlock">
-                            <Setter Property="Text" Value="⛶"/>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- Main area -->
+            <Grid Grid.Row="0">
+                <!-- CASE 1: Document Selected or Adding New -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
                             <Style.Triggers>
-                              <DataTrigger Binding="{Binding IsDetailMaximized}" Value="True">
-                                <Setter Property="Text" Value="❐"/>
-                              </DataTrigger>
+                                <DataTrigger Binding="{Binding SelectedDocument, Converter={StaticResource NullToBoolConverter}}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsAdding}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
                             </Style.Triggers>
-                          </Style>
-                        </TextBlock.Style>
-                      </TextBlock>
-                    </Button>
-                    <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12"
-                               Foreground="{StaticResource TextSecondaryBrush}">
-                      <Run Text="ID: "/>
-                      <Run Text="{Binding SelectedDocument.Id}"
-                           Foreground="{StaticResource AccentBrush}"
-                           FontFamily="{StaticResource MonoFont}"/>
-                    </TextBlock>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.RowDefinitions>
+                      <RowDefinition Height="Auto"/>
+                      <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
 
-                    <!-- Edit mode buttons -->
-                    <StackPanel Grid.Column="2" Orientation="Horizontal"
-                                Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisConverter}}">
-                      <Button Content="✔ Salva" Style="{StaticResource PrimaryButtonStyle}"
-                              Padding="10,5" FontSize="12" Margin="0,0,6,0"
-                              Command="{Binding SaveDocumentCommand}"/>
-                      <Button Content="✖ Annulla" Style="{StaticResource SecondaryButtonStyle}"
-                              Padding="10,5" FontSize="12"
-                              Command="{Binding CancelEditCommand}"/>
-                    </StackPanel>
-
-                    <!-- View mode buttons -->
-                    <StackPanel Grid.Column="3" Orientation="Horizontal"
-                                Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}">
-                      <Button Content="✎ Modifica" Style="{StaticResource SecondaryButtonStyle}"
-                              Padding="10,5" FontSize="12" Margin="0,0,6,0"
-                              Command="{Binding StartEditCommand}"
-                              IsEnabled="{Binding SelectedDocument, Converter={StaticResource NullToBoolConverter}}"/>
-                      <Button Content="🗑" Style="{StaticResource DangerButtonStyle}"
-                              Padding="10,5" FontSize="12"
-                              Command="{Binding DeleteDocumentCommand}"
-                              IsEnabled="{Binding SelectedDocument, Converter={StaticResource NullToBoolConverter}}"/>
-                    </StackPanel>
-                  </Grid>
-                </Border>
-
-                <!-- View JSON -->
-                <TextBox Grid.Row="1"
-                         Text="{Binding SelectedDocumentJson}"
-                         Style="{StaticResource CodeTextBoxStyle}"
-                         IsReadOnly="True"
-                         Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
-
-                <!-- Edit JSON -->
-                <TextBox Grid.Row="1"
-                         Text="{Binding EditJson, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource CodeTextBoxStyle}"
-                         Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisConverter}}"/>
-            </Grid>
-
-            <!-- CASE 2: No Document and Query Mode Active (Big Editor) -->
-            <Grid>
-                <Grid.Style>
-                    <Style TargetType="Grid">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding SelectedDocument}" Value="{x:Null}"/>
-                                    <Condition Binding="{Binding UseAdvancedQuery}" Value="True"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </MultiDataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="*"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Border Grid.Row="0" Padding="14,10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
-                    <Grid>
+                    <Border Grid.Row="0" Padding="14,10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                      <Grid>
                         <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto"/>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="Auto"/>
+                          <ColumnDefinition Width="*"/>
+                          <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <Button Grid.Column="0" Command="{Binding ToggleDetailMaximizeCommand}"
                                 Style="{StaticResource IconButtonStyle}" Margin="0,0,8,0"
-                                ToolTip="Espandi/Ripristina editor">
-                            <TextBlock FontSize="14" Foreground="{StaticResource AccentBrush}">
-                                <TextBlock.Style>
-                                    <Style TargetType="TextBlock">
-                                        <Setter Property="Text" Value="⛶"/>
-                                        <Style.Triggers>
-                                            <DataTrigger Binding="{Binding IsDetailMaximized}" Value="True">
-                                                <Setter Property="Text" Value="❐"/>
-                                            </DataTrigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TextBlock.Style>
-                            </TextBlock>
+                                ToolTip="Espandi/Ripristina dettaglio">
+                          <TextBlock FontSize="14" Foreground="{StaticResource AccentBrush}">
+                            <TextBlock.Style>
+                              <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="⛶"/>
+                                <Style.Triggers>
+                                  <DataTrigger Binding="{Binding IsDetailMaximized}" Value="True">
+                                    <Setter Property="Text" Value="❐"/>
+                                  </DataTrigger>
+                                </Style.Triggers>
+                              </Style>
+                            </TextBlock.Style>
+                          </TextBlock>
                         </Button>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <TextBlock Text="🔍 Editor Query DSL" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
-                            <TextBlock Text=" (Modifica il JSON e premi Invio)" FontSize="11" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{StaticResource TextSecondaryBrush}"/>
+                        <TextBlock Grid.Column="1" VerticalAlignment="Center" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}">
+                          <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                              <Setter Property="Visibility" Value="Visible"/>
+                              <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsAdding}" Value="True">
+                                  <Setter Property="Visibility" Value="Collapsed"/>
+                                </DataTrigger>
+                              </Style.Triggers>
+                            </Style>
+                          </TextBlock.Style>
+                          <Run Text="ID: "/>
+                          <Run Text="{Binding SelectedDocument.Id}" Foreground="{StaticResource AccentBrush}" FontFamily="{StaticResource MonoFont}"/>
+                        </TextBlock>
+
+                        <!-- ID Input for New Document -->
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center"
+                                    Visibility="{Binding IsAdding, Converter={StaticResource BoolToVisConverter}}">
+                           <TextBlock Text="ID (opzionale): " FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" VerticalAlignment="Center"/>
+                           <TextBox Text="{Binding NewDocumentId, UpdateSourceTrigger=PropertyChanged}" 
+                                    Style="{StaticResource ModernTextBoxStyle}" Width="150" Height="24" FontSize="11"
+                                    Tag="Auto-generato se vuoto"/>
                         </StackPanel>
-                    </Grid>
-                </Border>
-                <TextBox Grid.Row="1" 
-                         Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
-                         Style="{StaticResource CodeTextBoxStyle}"
-                         Padding="16"
-                         FontSize="14">
-                    <TextBox.InputBindings>
-                        <KeyBinding Key="Return" Command="{Binding RefreshDocumentsCommand}"/>
-                    </TextBox.InputBindings>
-                </TextBox>
-                <Border Grid.Row="2" Padding="14,10" Background="#F8FAFB" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
-                    <Button Content="Esegui Query" Style="{StaticResource PrimaryButtonStyle}" 
-                            HorizontalAlignment="Right"
-                            Command="{Binding RefreshDocumentsCommand}"/>
-                </Border>
+
+                        <StackPanel Grid.Column="2" Orientation="Horizontal">
+                          <!-- Edit mode tools -->
+                          <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisConverter}}">
+                            <Button Content="{DynamicResource StrSave}" Style="{StaticResource PrimaryButtonStyle}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Command="{Binding SaveDocumentCommand}"/>
+                            <Button Content="✖" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="12" Command="{Binding CancelEditCommand}"/>
+                          </StackPanel>
+                          <!-- View mode tools -->
+                          <StackPanel Orientation="Horizontal" Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}">
+                             <Button Content="{DynamicResource StrEdit}" Style="{StaticResource SecondaryButtonStyle}" Padding="10,5" FontSize="12" Margin="0,0,6,0" Command="{Binding StartEditCommand}"/>
+                             <Button Content="🗑" Style="{StaticResource DangerButtonStyle}" Padding="10,5" FontSize="12" Command="{Binding DeleteDocumentCommand}"/>
+                          </StackPanel>
+                        </StackPanel>
+                      </Grid>
+                    </Border>
+
+                    <TextBox Grid.Row="1" Text="{Binding SelectedDocumentJson}" Style="{StaticResource CodeTextBoxStyle}"
+                             IsReadOnly="True" Visibility="{Binding IsEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                    <TextBox Grid.Row="1" Text="{Binding EditJson, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CodeTextBoxStyle}"
+                             Visibility="{Binding IsEditing, Converter={StaticResource BoolToVisConverter}}"/>
+                </Grid>
+
+                <!-- CASE 2: No Document and Query Mode Active (Big Editor) -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding SelectedDocument}" Value="{x:Null}"/>
+                                        <Condition Binding="{Binding UseAdvancedQuery}" Value="True"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Border Grid.Row="0" Padding="14,10" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <Button Grid.Column="0" Command="{Binding ToggleDetailMaximizeCommand}"
+                                    Style="{StaticResource IconButtonStyle}" Margin="0,0,8,0">
+                                <TextBlock Text="⛶" FontSize="14" Foreground="{StaticResource AccentBrush}"/>
+                            </Button>
+                            <TextBlock Grid.Column="1" Text="🔍 Editor Query DSL" FontWeight="Bold" Foreground="{StaticResource AccentBrush}" VerticalAlignment="Center"/>
+                        </Grid>
+                    </Border>
+                    <TextBox Grid.Row="1" Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CodeTextBoxStyle}" Padding="16"/>
+                    <Border Grid.Row="2" Padding="14,10" Background="#F8FAFB" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0">
+                      <Button Content="Esegui Query" Style="{StaticResource PrimaryButtonStyle}" HorizontalAlignment="Right" Command="{Binding RefreshDocumentsCommand}"/>
+                    </Border>
+                </Grid>
+
+                <!-- CASE 3: Welcome state -->
+                <Grid>
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <MultiDataTrigger>
+                                    <MultiDataTrigger.Conditions>
+                                        <Condition Binding="{Binding SelectedDocument}" Value="{x:Null}"/>
+                                        <Condition Binding="{Binding UseAdvancedQuery}" Value="False"/>
+                                        <Condition Binding="{Binding IsAdding}" Value="False"/>
+                                    </MultiDataTrigger.Conditions>
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </MultiDataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+                    <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
+                        <TextBlock Text="📄" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,16" Foreground="#DDE3EC"/>
+                        <TextBlock Text="{DynamicResource StrSelectDocument}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="16"/>
+                        <TextBlock Text="{DynamicResource StrViewFullContent}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Opacity="0.7" HorizontalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
             </Grid>
 
-            <!-- CASE 3: No Document and NOT Query Mode (Welcome detail) -->
-            <Grid>
-                <Grid.Style>
-                    <Style TargetType="Grid">
-                        <Setter Property="Visibility" Value="Collapsed"/>
-                        <Style.Triggers>
-                            <MultiDataTrigger>
-                                <MultiDataTrigger.Conditions>
-                                    <Condition Binding="{Binding SelectedDocument}" Value="{x:Null}"/>
-                                    <Condition Binding="{Binding UseAdvancedQuery}" Value="False"/>
-                                </MultiDataTrigger.Conditions>
-                                <Setter Property="Visibility" Value="Visible"/>
-                            </MultiDataTrigger>
-                        </Style.Triggers>
-                    </Style>
-                </Grid.Style>
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-                    <TextBlock Text="📄" FontSize="48" HorizontalAlignment="Center" Margin="0,0,0,16" Foreground="#DDE3EC"/>
-                    <TextBlock Text="Seleziona un documento" Foreground="{StaticResource TextSecondaryBrush}" FontSize="16"/>
-                    <TextBlock Text="per visualizzarne il contenuto completo" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Opacity="0.7" HorizontalAlignment="Center"/>
-                </StackPanel>
-            </Grid>
-
-            <!-- Status bar (common) -->
-            <Border Grid.Row="2" Padding="14,6" Background="#F8FAFB"
-                    BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
-                    Visibility="{Binding StatusMessage, Converter={StaticResource NullToVisConverter}}">
-              <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                         Foreground="{Binding HasError, Converter={StaticResource ErrorColorConverter}}"/>
+            <!-- Bottom Status Footer -->
+            <Border Grid.Row="1" Padding="14,6" Background="#F8FAFB" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,1,0,0"
+                    Visibility="{Binding StatusMessage, Converter={StaticResource StringNotEmptyToVisibilityConverter}}">
+              <StackPanel Orientation="Horizontal">
+                <Ellipse Width="8" Height="8" Fill="{StaticResource AccentBrush}" Margin="0,0,8,0" VerticalAlignment="Center"
+                         Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
+                <TextBlock Text="{Binding StatusMessage}" FontSize="11" VerticalAlignment="Center"
+                           Foreground="{Binding HasError, Converter={StaticResource ErrorColorConverter}}"/>
+              </StackPanel>
             </Border>
           </Grid>
         </Grid>
@@ -559,19 +616,354 @@
 
       <!-- ── MAPPING TAB ── -->
       <TabItem Header="Mapping">
-        <Grid>
-          <TextBox Text="{Binding MappingJson}" IsReadOnly="True"
-                   Style="{StaticResource CodeTextBoxStyle}"/>
+        <Grid Background="White">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <!-- Mapping Toolbar -->
+          <Border Grid.Row="0" Padding="12,8" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <Grid>
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="🔧 Mapping Indice" FontWeight="Bold" Foreground="{StaticResource PrimaryBrush}" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                <TextBlock Text="OpenSearch non permette di cambiare i tipi esistenti, puoi solo aggiungere nuovi campi." 
+                           VerticalAlignment="Center" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Opacity="0.8"/>
+              </StackPanel>
+
+               <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <!-- AI Assistant Toggle -->
+                <Button Content="✨ Assistente IA" Style="{StaticResource SecondaryButtonStyle}" 
+                        Padding="12,6" FontSize="12" Margin="0,0,8,0"
+                        Command="{Binding ToggleMappingAiAssistantCommand}"
+                        Visibility="{Binding IsMappingEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
+
+                <!-- View Mode Actions -->
+                <Button Content="✎ Modifica Mapping" Style="{StaticResource SecondaryButtonStyle}" 
+                        Padding="12,6" FontSize="12"
+                        Command="{Binding StartMappingEditCommand}"
+                        Visibility="{Binding IsMappingEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
+
+                <!-- Edit Mode Actions -->
+                <StackPanel Orientation="Horizontal" Visibility="{Binding IsMappingEditing, Converter={StaticResource BoolToVisConverter}}">
+                   <Button Content="✔ Salva Mapping" Style="{StaticResource PrimaryButtonStyle}" 
+                           Padding="12,6" FontSize="12" Margin="0,0,8,0"
+                           Command="{Binding SaveMappingCommand}"/>
+                   <Button Content="✖ Annulla" Style="{StaticResource SecondaryButtonStyle}" 
+                           Padding="12,6" FontSize="12"
+                           Command="{Binding CancelMappingEditCommand}"/>
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Border>
+
+          <!-- Mapping AI Assistant Bar -->
+          <Border Grid.Row="1" Background="{StaticResource ContentBgBrush}" Padding="12,8"
+                  BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1"
+                  Visibility="{Binding ShowMappingAiAssistant, Converter={StaticResource BoolToVisConverter}}">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="✨ Chiedi all'IA:" VerticalAlignment="Center" 
+                           FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" Margin="0,0,8,0"/>
+                <TextBox Grid.Column="1" Text="{Binding MappingAiPrompt, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource ModernTextBoxStyle}"
+                         Tag="Es: Aggiungi un campo 'tags' di tipo keyword...">
+                  <TextBox.InputBindings>
+                    <KeyBinding Key="Return" Command="{Binding GenerateMappingAiProposalCommand}"/>
+                  </TextBox.InputBindings>
+                </TextBox>
+                <Button Grid.Column="2" Content="Proponi Modifica" Margin="8,0,0,0"
+                        Style="{StaticResource SecondaryButtonStyle}" Padding="12,4"
+                        Command="{Binding GenerateMappingAiProposalCommand}"/>
+              </Grid>
+              <TextBlock Text="{Binding MappingAiError}" Foreground="{StaticResource DangerBrush}" 
+                         FontSize="11" Margin="2,4,0,0"
+                         Visibility="{Binding MappingAiError, Converter={StaticResource StringNotEmptyToVisibilityConverter}}"/>
+            </StackPanel>
+          </Border>
+
+          <!-- Mapping Editor -->
+          <Grid Grid.Row="2">
+            <TextBox Text="{Binding MappingJson}" IsReadOnly="True"
+                     Style="{StaticResource CodeTextBoxStyle}"
+                     Visibility="{Binding IsMappingEditing, Converter={StaticResource InverseBoolToVisConverter}}"/>
+            <TextBox Text="{Binding EditMappingJson, UpdateSourceTrigger=PropertyChanged}" 
+                     Style="{StaticResource CodeTextBoxStyle}"
+                     Visibility="{Binding IsMappingEditing, Converter={StaticResource BoolToVisConverter}}"/>
+          </Grid>
         </Grid>
       </TabItem>
 
       <!-- ── SETTINGS TAB ── -->
-      <TabItem Header="Impostazioni">
+      <TabItem Header="{DynamicResource StrSettingsIndex}">
         <Grid>
-          <TextBox Text="{Binding SettingsJson}" IsReadOnly="True"
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+          </Grid.RowDefinitions>
+
+          <Border Grid.Row="0" Background="#F8F9FA" Padding="20" BorderBrush="{StaticResource BorderBrush}" BorderThickness="0,0,0,1">
+            <StackPanel>
+              <TextBlock Text="Manutenzione Indice" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,16" Foreground="{StaticResource PrimaryBrush}"/>
+              <StackPanel Orientation="Horizontal">
+                <Button Content="{DynamicResource StrBackup}" Style="{StaticResource SecondaryButtonStyle}" 
+                        Padding="16,8" Command="{Binding ExportIndexDataCommand}"/>
+                <Button Content="{DynamicResource StrRestore}" Style="{StaticResource SecondaryButtonStyle}" 
+                        Padding="16,8" Margin="12,0,0,0" Command="{Binding ImportIndexDataCommand}"/>
+              </StackPanel>
+
+              <!-- Progress for Backup/Restore -->
+              <Grid Margin="0,16,0,0" Visibility="{Binding IsBackupRestoreRunning, Converter={StaticResource BoolToVisConverter}}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <ProgressBar Grid.Column="1" Height="20" Value="100" IsIndeterminate="True" Foreground="{StaticResource SuccessBrush}"/>
+                <TextBlock Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold">
+                  <Run Text="{Binding BackupRestoreCount, StringFormat=N0}"/>
+                  <Run Text=" documents processed..."/>
+                </TextBlock>
+              </Grid>
+            </StackPanel>
+          </Border>
+
+          <TextBox Grid.Row="1" Text="{Binding SettingsJson}" IsReadOnly="True"
                    Style="{StaticResource CodeTextBoxStyle}"/>
         </Grid>
       </TabItem>
     </TabControl>
+
+    <!-- ── OVERLAYS LOCALI (Copia di quelli globali ma legati al VM dell'indice) ── -->
+    <Grid Grid.RowSpan="2" Panel.ZIndex="1000">
+        <!-- LOADING OVERLAY -->
+        <Grid>
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Setter Property="Visibility" Value="Collapsed"/>
+                    <Style.Triggers>
+                        <MultiDataTrigger>
+                            <MultiDataTrigger.Conditions>
+                                <Condition Binding="{Binding IsBusy}" Value="True"/>
+                                <Condition Binding="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=Window}}" Value="False"/>
+                            </MultiDataTrigger.Conditions>
+                            <Setter Property="Visibility" Value="Visible"/>
+                        </MultiDataTrigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Border Background="#44000000">
+                <Border Background="White" CornerRadius="12" Padding="30,40"
+                        VerticalAlignment="Center" HorizontalAlignment="Center"
+                        Width="260" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="40" Opacity="0.3" ShadowDepth="0"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,24" Foreground="{StaticResource AccentBrush}"/>
+                        <TextBlock Text="Elaborazione in corso..." FontSize="14" FontWeight="SemiBold" 
+                                   Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                        <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" 
+                                   Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="200"/>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
+
+        <!-- CONFIRM OVERLAY -->
+        <Grid Visibility="{Binding IsConfirmVisible, Converter={StaticResource BoolToVisConverter}}">
+            <Border Background="#88000000">
+                <Border Background="White" CornerRadius="12" Padding="24"
+                        VerticalAlignment="Center" HorizontalAlignment="Center"
+                        MaxWidth="500" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="40" Opacity="0.4" ShadowDepth="0"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <TextBlock Text="Conferma Richiesta" FontSize="18" FontWeight="Bold" Margin="0,0,0,12" Foreground="{StaticResource DangerBrush}"/>
+                        <TextBlock Text="{Binding ConfirmMessage}" FontSize="14" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,24"/>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Annulla" Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="16,8" Command="{Binding CancelConfirmCommand}"/>
+                            <Button Content="Conferma" Style="{StaticResource DangerButtonStyle}"
+                                    Padding="16,8" Margin="12,0,0,0"
+                                    Command="{Binding ExecuteConfirmActionCommand}"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
+
+        <!-- ERROR OVERLAY -->
+        <Grid Visibility="{Binding IsErrorDialogVisible, Converter={StaticResource BoolToVisConverter}}">
+            <Border Background="#88000000">
+                <Border Background="White" CornerRadius="12" Padding="24"
+                        VerticalAlignment="Center" HorizontalAlignment="Center"
+                        MaxWidth="600" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                    <Border.Effect>
+                        <DropShadowEffect BlurRadius="40" Opacity="0.4" ShadowDepth="0"/>
+                    </Border.Effect>
+                    <StackPanel>
+                        <TextBlock Text="Errore" FontSize="18" FontWeight="Bold" Margin="0,0,0,12" Foreground="{StaticResource DangerBrush}"/>
+                        <Border Background="#FFEBEE" Padding="12" CornerRadius="6" Margin="0,0,0,20">
+                            <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" 
+                                           FontFamily="{StaticResource MonoFont}" Foreground="#B71C1C"/>
+                            </ScrollViewer>
+                        </Border>
+                        <Button Content="Chiudi" HorizontalAlignment="Right"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Padding="24,8" Command="{Binding CloseErrorDialogCommand}"/>
+                    </StackPanel>
+                </Border>
+            </Border>
+        </Grid>
+
+        <!-- AI MAPPING PROPOSAL OVERLAY -->
+        <Grid Visibility="{Binding IsMappingAiResultVisible, Converter={StaticResource BoolToVisConverter}}" Panel.ZIndex="1005">
+          <Border Background="#CC000000"/>
+          <Border Background="White" CornerRadius="12" Padding="24"
+                  VerticalAlignment="Center" HorizontalAlignment="Center"
+                  Width="900" Height="600" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+            <Border.Effect>
+              <DropShadowEffect BlurRadius="40" Opacity="0.4" ShadowDepth="0"/>
+            </Border.Effect>
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+              </Grid.RowDefinitions>
+              
+              <TextBlock Grid.Row="0" Text="{DynamicResource StrAiMappingCompareTitle}" FontSize="18" FontWeight="Bold" Margin="0,0,0,16" Foreground="{StaticResource AccentBrush}"/>
+
+              <Grid Grid.Row="1">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+
+                <Grid Grid.Column="0" Margin="0,0,8,0">
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Text="{DynamicResource StrCurrentMapping}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                  <TextBox Grid.Row="1" Text="{Binding MappingJson}" IsReadOnly="True" Style="{StaticResource CodeTextBoxStyle}"/>
+                </Grid>
+
+                <Grid Grid.Column="1" Margin="8,0,0,0">
+                  <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                  </Grid.RowDefinitions>
+                  <TextBlock Grid.Row="0" Text="{DynamicResource StrProposedMappingEditable}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                  <TextBox Grid.Row="1" Text="{Binding ProposedMappingJson, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource CodeTextBoxStyle}"/>
+                </Grid>
+              </Grid>
+
+              <StackPanel Grid.Row="2" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
+                <Button Content="{DynamicResource StrCancel}" Style="{StaticResource SecondaryButtonStyle}" Padding="20,8" 
+                        Command="{Binding CancelMappingAiProposalCommand}"/>
+                <Button Content="{DynamicResource StrApplyProposal}" Style="{StaticResource PrimaryButtonStyle}" Padding="20,8" Margin="12,0,0,0"
+                        Command="{Binding ApplyMappingAiProposalCommand}"/>
+              </StackPanel>
+            </Grid>
+          </Border>
+        </Grid>
+    </Grid>
+
+    <!-- ── REINDEX PROGRESS OVERLAY ── -->
+    <Grid Grid.RowSpan="2" Panel.ZIndex="1002"
+          Visibility="{Binding IsReindexing, Converter={StaticResource BoolToVisConverter}}">
+        <!-- Dark backdrop -->
+        <Border Background="#CC000000"/>
+
+        <Border Background="White" CornerRadius="12" Padding="30"
+                VerticalAlignment="Center" HorizontalAlignment="Center"
+                Width="450" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+            <Border.Effect>
+                <DropShadowEffect BlurRadius="40" Opacity="0.4" ShadowDepth="0"/>
+            </Border.Effect>
+            <StackPanel>
+                <TextBlock Text="{Binding ReindexProgressTitle}" FontSize="20" FontWeight="Bold" Margin="0,0,0,8" Foreground="{StaticResource PrimaryBrush}"/>
+                <TextBlock Text="{DynamicResource StrReindexWarning}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,24"/>
+
+                <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,24" Foreground="{StaticResource AccentBrush}"/>
+
+                <!-- Steps Checklist -->
+                <StackPanel Margin="0,0,0,10">
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="✓" Foreground="{StaticResource SuccessBrush}" FontSize="18" FontWeight="Bold"
+                                   Visibility="{Binding IsStepBackupDone, Converter={StaticResource BoolToVisConverter}}"/>
+                        <TextBlock Text="○" Foreground="{StaticResource TextSecondaryBrush}" FontSize="18"
+                                   Visibility="{Binding IsStepBackupDone, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                        <TextBlock Grid.Column="1" Text="{DynamicResource StrStepBackup}" VerticalAlignment="Center" Margin="8,0,0,0"
+                                   Opacity="{Binding IsStepBackupDone, Converter={StaticResource HealthToColorConverter}, ConverterParameter=opacity}"/>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="✓" Foreground="{StaticResource SuccessBrush}" FontSize="18" FontWeight="Bold"
+                                   Visibility="{Binding IsStepDeleteDone, Converter={StaticResource BoolToVisConverter}}"/>
+                        <TextBlock Text="○" Foreground="{StaticResource TextSecondaryBrush}" FontSize="18"
+                                   Visibility="{Binding IsStepDeleteDone, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                        <TextBlock Grid.Column="1" Text="{DynamicResource StrStepDelete}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="✓" Foreground="{StaticResource SuccessBrush}" FontSize="18" FontWeight="Bold"
+                                   Visibility="{Binding IsStepCreateDone, Converter={StaticResource BoolToVisConverter}}"/>
+                        <TextBlock Text="○" Foreground="{StaticResource TextSecondaryBrush}" FontSize="18"
+                                   Visibility="{Binding IsStepCreateDone, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                        <TextBlock Grid.Column="1" Text="{DynamicResource StrStepCreate}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="✓" Foreground="{StaticResource SuccessBrush}" FontSize="18" FontWeight="Bold"
+                                   Visibility="{Binding IsStepRestoreDone, Converter={StaticResource BoolToVisConverter}}"/>
+                        <TextBlock Text="○" Foreground="{StaticResource TextSecondaryBrush}" FontSize="18"
+                                   Visibility="{Binding IsStepRestoreDone, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                        <TextBlock Grid.Column="1" Text="{DynamicResource StrStepRestore}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </Grid>
+
+                    <Grid Margin="0,4">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="30"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="✓" Foreground="{StaticResource SuccessBrush}" FontSize="18" FontWeight="Bold"
+                                   Visibility="{Binding IsStepCleanupDone, Converter={StaticResource BoolToVisConverter}}"/>
+                        <TextBlock Text="○" Foreground="{StaticResource TextSecondaryBrush}" FontSize="18"
+                                   Visibility="{Binding IsStepCleanupDone, Converter={StaticResource InverseBoolToVisConverter}}"/>
+                        <TextBlock Grid.Column="1" Text="{DynamicResource StrStepCleanup}" VerticalAlignment="Center" Margin="8,0,0,0"/>
+                    </Grid>
+                </StackPanel>
+
+                <TextBlock Text="{Binding StatusMessage}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" 
+                           FontStyle="Italic" Margin="0,20,0,0" TextAlignment="Center"/>
+            </StackPanel>
+        </Border>
+    </Grid>
   </Grid>
 </UserControl>

@@ -1,1 +1,133 @@
-<UserControl x:Class="OpenSearchGUI.Views.ClusterView" xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"><Grid Background="{StaticResource ContentBgBrush}"><ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel Margin="24" MaxWidth="860" HorizontalAlignment="Left"><!-- Header --><Grid Margin="0,0,0,20"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="Panoramica Cluster" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/><TextBlock Text="{Binding Health.ClusterName}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/></StackPanel><Button Grid.Column="1" Content="↺  Aggiorna" Style="{StaticResource SecondaryButtonStyle}" Command="{Binding RefreshCommand}" VerticalAlignment="Top"/></Grid><!-- Loading indicator --><ProgressBar IsIndeterminate="True" Height="3" Margin="0,0,0,16" Foreground="{StaticResource AccentBrush}" Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/><!-- Status message --><TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,16" Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisConverter}}"/><!-- Cards row --><Grid Margin="0,0,0,16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><!-- Status card --><Border Grid.Column="0" Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="STATO" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/><Border CornerRadius="16" Padding="12,5" HorizontalAlignment="Left"><Border.Style><Style TargetType="Border"><Setter Property="Background" Value="#F39C1222"/><Setter Property="BorderBrush" Value="{StaticResource WarningBrush}"/><Setter Property="BorderThickness" Value="1.5"/><Style.Triggers><DataTrigger Binding="{Binding Health.Status}" Value="Green"><Setter Property="Background" Value="#27AE6022"/><Setter Property="BorderBrush" Value="{StaticResource SuccessBrush}"/></DataTrigger><DataTrigger Binding="{Binding Health.Status}" Value="Red"><Setter Property="Background" Value="#E74C3C22"/><Setter Property="BorderBrush" Value="{StaticResource DangerBrush}"/></DataTrigger></Style.Triggers></Style></Border.Style><TextBlock Text="{Binding Health.Status}" FontSize="15" FontWeight="Bold" Foreground="{Binding Health.Status, Converter={StaticResource HealthToColorConverter}}"/></Border><TextBlock Text="{Binding Health.ClusterName}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/></StackPanel></Border><!-- Nodes card --><Border Grid.Column="2" Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="NODI" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/><TextBlock Text="{Binding Health.NumberOfNodes}" FontSize="36" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/><TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"><Run Text="{Binding Health.NumberOfDataNodes}"/><Run Text=" nodi dati"/></TextBlock></StackPanel></Border><!-- Shards card --><Border Grid.Column="4" Style="{StaticResource CardStyle}"><StackPanel><TextBlock Text="SHARD ATTIVI" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/><TextBlock Text="{Binding Health.ActiveShards}" FontSize="36" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/><TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0"><Run Text="{Binding Health.ActivePrimaryShards}"/><Run Text=" primari"/></TextBlock></StackPanel></Border></Grid><!-- Shard detail card --><Border Style="{StaticResource CardStyle}" Margin="0,0,0,16"><StackPanel><TextBlock Text="DETTAGLIO SHARD" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,16"/><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><StackPanel Grid.Column="0"><TextBlock Text="{Binding Health.RelocatingShards}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/><TextBlock Text="In rilocazione" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/></StackPanel><StackPanel Grid.Column="1"><TextBlock Text="{Binding Health.InitializingShards}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/><TextBlock Text="In inizializzazione" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/></StackPanel><StackPanel Grid.Column="2"><TextBlock Text="{Binding Health.UnassignedShards}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}"/><TextBlock Text="Non assegnati" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/></StackPanel></Grid><ProgressBar Value="{Binding Health.ActiveShardsPercent}" Minimum="0" Maximum="100" Height="6" Margin="0,16,0,6" Foreground="{StaticResource SuccessBrush}"/><TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="11"><Run Text="{Binding Health.ActiveShardsPercent, StringFormat={}{0:F1}%}"/><Run Text=" shard attivi sul totale"/></TextBlock></StackPanel></Border></StackPanel></ScrollViewer></Grid></UserControl>
+<UserControl x:Class="OpenSearchGUI.Views.ClusterView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1000"
+             Background="{StaticResource ContentBgBrush}">
+    <Grid>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="24">
+                <!-- Header -->
+                <Grid Margin="0,0,0,24">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource StrClusterOverview}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                        <TextBlock Text="{Binding Health.ClusterName}" FontSize="13" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,4,0,0"/>
+                    </StackPanel>
+                    <Button Grid.Column="1" Content="{DynamicResource StrRefresh}" Style="{StaticResource SecondaryButtonStyle}" 
+                            Command="{Binding RefreshCommand}" VerticalAlignment="Top"/>
+                </Grid>
+
+                <!-- Loading indicator -->
+                <ProgressBar IsIndeterminate="True" Height="3" Margin="0,0,0,16" Foreground="{StaticResource AccentBrush}" 
+                             Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}"/>
+
+                <!-- Status message -->
+                <TextBlock Text="{Binding StatusMessage}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,0,0,16" 
+                           Visibility="{Binding IsBusy, Converter={StaticResource InverseBoolToVisConverter}}"/>
+
+                <!-- Cards row -->
+                <Grid Margin="0,0,0,16">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="12"/>
+                        <ColumnDefinition Width="*"/>
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Status card -->
+                    <Border Grid.Column="0" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource StrStatus}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                            <Border CornerRadius="16" Padding="12,5" HorizontalAlignment="Left">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Setter Property="Background" Value="#F39C1222"/>
+                                        <Setter Property="BorderBrush" Value="{StaticResource WarningBrush}"/>
+                                        <Setter Property="BorderThickness" Value="1.5"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding Health.Status}" Value="Green">
+                                                <Setter Property="Background" Value="#27AE6022"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource SuccessBrush}"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding Health.Status}" Value="Red">
+                                                <Setter Property="Background" Value="#E74C3C22"/>
+                                                <Setter Property="BorderBrush" Value="{StaticResource DangerBrush}"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <TextBlock Text="{Binding Health.Status}" FontSize="15" FontWeight="Bold" Foreground="{Binding Health.Status, Converter={StaticResource HealthToColorConverter}}"/>
+                            </Border>
+                            <TextBlock Text="{Binding Health.ClusterName}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,8,0,0" TextTrimming="CharacterEllipsis"/>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Nodes card -->
+                    <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource StrNodes}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding Health.NumberOfNodes}" FontSize="36" FontWeight="Bold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0">
+                                <Run Text="{Binding Health.NumberOfDataNodes}"/>
+                                <Run Text=" "/>
+                                <Run Text="{DynamicResource StrDataNodes}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- Shards card -->
+                    <Border Grid.Column="4" Style="{StaticResource CardStyle}">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource StrActiveShards}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8"/>
+                            <TextBlock Text="{Binding Health.ActiveShards}" FontSize="36" FontWeight="Bold" Foreground="{StaticResource AccentBrush}"/>
+                            <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="12" Margin="0,4,0,0">
+                                <Run Text="{Binding Health.ActivePrimaryShards}"/>
+                                <Run Text=" "/>
+                                <Run Text="{DynamicResource StrPrimary}"/>
+                            </TextBlock>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+
+                <!-- Shard detail card -->
+                <Border Style="{StaticResource CardStyle}" Margin="0,0,0,16">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource StrShardDetail}" FontSize="10" FontWeight="Bold" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,16"/>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="{Binding Health.RelocatingShards}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                                <TextBlock Text="{DynamicResource StrRelocating}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="1">
+                                <TextBlock Text="{Binding Health.InitializingShards}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource WarningBrush}"/>
+                                <TextBlock Text="{DynamicResource StrInitializing}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="{Binding Health.UnassignedShards}" FontSize="28" FontWeight="SemiBold" Foreground="{StaticResource DangerBrush}"/>
+                                <TextBlock Text="{DynamicResource StrUnassigned}" Foreground="{StaticResource TextSecondaryBrush}" FontSize="12"/>
+                            </StackPanel>
+                        </Grid>
+                        <ProgressBar Value="{Binding Health.ActiveShardsPercent}" Minimum="0" Maximum="100" Height="6" Margin="0,16,0,6" Foreground="{StaticResource SuccessBrush}"/>
+                        <TextBlock Foreground="{StaticResource TextSecondaryBrush}" FontSize="11">
+                            <Run Text="{Binding Health.ActiveShardsPercent, StringFormat={}{0:F1}%}"/>
+                            <Run Text=" "/>
+                            <Run Text="{DynamicResource StrActiveShardsPercent}"/>
+                        </TextBlock>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

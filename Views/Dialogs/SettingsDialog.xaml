@@ -6,18 +6,24 @@
         Background="{StaticResource ContentBgBrush}"
         FontFamily="Segoe UI">
     <StackPanel Margin="24">
-        <TextBlock Text="Impostazioni GitHub Copilot" FontSize="18" FontWeight="Bold"
+        <TextBlock Text="{DynamicResource StrSettings}" FontSize="18" FontWeight="Bold"
                    Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,20"/>
 
-        <TextBlock Text="Token GitHub Copilot (PAT)" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+        <TextBlock Text="{DynamicResource StrGitHubToken}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
         <PasswordBox x:Name="TxtToken" Style="{StaticResource ModernPasswordBoxStyle}" Margin="0,0,0,14"/>
 
         <TextBlock Text="Modello IA" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
-        <ComboBox x:Name="CmbModel" Margin="0,0,0,20" Padding="8,6">
+        <ComboBox x:Name="CmbModel" Margin="0,0,0,14" Padding="8,6">
             <ComboBoxItem Content="gpt-4o-mini" IsSelected="True"/>
             <ComboBoxItem Content="gpt-4o"/>
             <ComboBoxItem Content="o1-mini"/>
             <ComboBoxItem Content="o1-preview"/>
+        </ComboBox>
+
+        <TextBlock Text="{DynamicResource StrLanguage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,4"/>
+        <ComboBox x:Name="CmbLanguage" Margin="0,0,0,20" Padding="8,6">
+            <ComboBoxItem Content="English" Tag="en"/>
+            <ComboBoxItem Content="Italiano" Tag="it"/>
         </ComboBox>
 
         <TextBlock Text="Nota: Usa un token GitHub con permessi per GitHub Models." 
@@ -30,9 +36,9 @@
                 <ColumnDefinition Width="8"/>
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <Button Grid.Column="1" Content="Annulla" Style="{StaticResource SecondaryButtonStyle}"
+            <Button Grid.Column="1" Content="{DynamicResource StrCancel}" Style="{StaticResource SecondaryButtonStyle}"
                     Padding="16,8" Click="OnCancel"/>
-            <Button Grid.Column="3" Content="Salva" Style="{StaticResource PrimaryButtonStyle}"
+            <Button Grid.Column="3" Content="{DynamicResource StrSave}" Style="{StaticResource PrimaryButtonStyle}"
                     Padding="20,8" Click="OnSave" IsDefault="True"/>
         </Grid>
     </StackPanel>

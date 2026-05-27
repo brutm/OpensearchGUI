@@ -82,4 +82,50 @@ public class AiService
 
         return clean.Trim();
     }
+
+    public async Task<string> GenerateMappingUpdateAsync(string prompt, string currentMapping)
+    {
+        var settings = _settingsStorage.Load();
+        if (string.IsNullOrWhiteSpace(settings.GitHubToken))
+            throw new InvalidOperationException("Token GitHub Copilot non configurato nelle impostazioni.");
+
+        var request = new HttpRequestMessage(HttpMethod.Post, "https://models.inference.ai.azure.com/chat/completions");
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.GitHubToken);
+
+        var systemPrompt = "Sei un esperto di OpenSearch e Elasticsearch. " +
+                           "Dato il mapping attuale di un indice, proponi una versione aggiornata in base alla richiesta dell'utente. " +
+                           "Genera SOLO il codice JSON completo del mapping (comprese le radici se necessario, o solo il blocco properties). " +
+                           "Non aggiungere spiegazioni, non usare blocchi di codice markdown, restituisci solo il JSON puro. " +
+                           "Assicurati che il JSON sia valido e segua le convenzioni di OpenSearch.";
+
+        var body = new
+        {
+            model = settings.AiModel,
+            messages = new[]
+            {
+                new { role = "system", content = systemPrompt },
+                new { role = "user", content = $"Mapping Attuale:\n{currentMapping}\n\nRichiesta Modifica: {prompt}" }
+            },
+            temperature = 0.1
+        };
+
+        request.Content = new StringContent(JsonConvert.SerializeObject(body), Encoding.UTF8, "application/json");
+
+        var response = await _httpClient.SendAsync(request);
+        var responseContent = await response.Content.ReadAsStringAsync();
+
+        if (!response.IsSuccessStatusCode)
+            throw new Exception($"Errore API IA ({response.StatusCode}): {responseContent}");
+
+        try
+        {
+            var jObj = JObject.Parse(responseContent);
+            var result = jObj["choices"]?[0]?["message"]?["content"]?.ToString() ?? string.Empty;
+            return CleanJsonResponse(result);
+        }
+        catch (Exception ex)
+        {
+            throw new Exception("Errore nel parsing della risposta dell'IA: " + ex.Message);
+        }
+    }
 }

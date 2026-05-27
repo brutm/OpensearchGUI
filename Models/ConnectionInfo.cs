@@ -14,6 +14,7 @@ public class ConnectionInfo
     public string? Username { get; set; }
     public string? Password { get; set; }
     public List<string> FavoriteIndices { get; set; } = new();
+    public List<FavoriteQuery> FavoriteQueries { get; set; } = new();
 
     public string DisplayUrl
     {

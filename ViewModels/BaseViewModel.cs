@@ -1,34 +1,53 @@
 using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
 
 namespace OpenSearchGUI.ViewModels;
 
-public abstract class BaseViewModel : ObservableObject
+public abstract partial class BaseViewModel : ObservableObject
 {
-    private bool _isBusy;
-    private string _statusMessage = string.Empty;
-    private bool _hasError;
+    [ObservableProperty] private bool _isBusy;
+    [ObservableProperty] private string _statusMessage = string.Empty;
+    [ObservableProperty] private bool _hasError;
+    [ObservableProperty] private bool _isErrorDialogVisible;
+    [ObservableProperty] private bool _isConfirmVisible;
+    [ObservableProperty] private string _confirmMessage = string.Empty;
 
-    public bool IsBusy
+    protected Func<Task>? PendingConfirmAction;
+    protected Action? PendingCancelAction;
+
+    [RelayCommand]
+    private void CloseErrorDialog()
     {
-        get => _isBusy;
-        set => SetProperty(ref _isBusy, value);
+        IsErrorDialogVisible = false;
     }
 
-    public string StatusMessage
+    [RelayCommand]
+    protected async Task ExecuteConfirmActionAsync()
     {
-        get => _statusMessage;
-        set => SetProperty(ref _statusMessage, value);
+        if (PendingConfirmAction != null)
+        {
+            var action = PendingConfirmAction;
+            PendingConfirmAction = null;
+            PendingCancelAction = null;
+            IsConfirmVisible = false;
+            await action();
+        }
     }
 
-    public bool HasError
+    [RelayCommand]
+    protected void CancelConfirm()
     {
-        get => _hasError;
-        set => SetProperty(ref _hasError, value);
+        var cancelAction = PendingCancelAction;
+        PendingConfirmAction = null;
+        PendingCancelAction = null;
+        IsConfirmVisible = false;
+        cancelAction?.Invoke();
     }
 
     protected void SetStatus(string message, bool isError = false)
     {
         StatusMessage = message;
         HasError = isError;
+        if (isError) IsErrorDialogVisible = true;
     }
 }

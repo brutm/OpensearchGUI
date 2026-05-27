@@ -25,7 +25,7 @@ public class OpenSearchService
         {
             var uri = new Uri(info.DisplayUrl);
             var settings = new ConnectionSettings(uri)
-                .RequestTimeout(TimeSpan.FromSeconds(15));
+                .RequestTimeout(TimeSpan.FromSeconds(60));
 
             if (!string.IsNullOrWhiteSpace(info.Username) && !string.IsNullOrWhiteSpace(info.Password))
                 settings = settings.BasicAuthentication(info.Username, info.Password);
@@ -210,11 +210,26 @@ public class OpenSearchService
         return jObj["_source"]?.ToString(Formatting.Indented) ?? "{}";
     }
 
+    public async Task IndexDocumentAsync(string indexName, string jsonBody, string? id = null)
+    {
+        EnsureConnected();
+        StringResponse resp;
+        var p = new IndexRequestParameters { Refresh = Refresh.True };
+        if (string.IsNullOrWhiteSpace(id))
+            resp = await _client!.LowLevel.IndexAsync<StringResponse>(indexName, PostData.String(jsonBody), p);
+        else
+            resp = await _client!.LowLevel.IndexAsync<StringResponse>(indexName, id, PostData.String(jsonBody), p);
+
+        if (!resp.Success)
+            throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
+    }
+
     public async Task UpdateDocumentAsync(string indexName, string id, string jsonBody)
     {
         EnsureConnected();
         var payload = $"{{\"doc\":{jsonBody}}}";
-        var resp = await _client!.LowLevel.UpdateAsync<StringResponse>(indexName, id, PostData.String(payload));
+        var p = new UpdateRequestParameters { Refresh = Refresh.True };
+        var resp = await _client!.LowLevel.UpdateAsync<StringResponse>(indexName, id, PostData.String(payload), p);
         if (!resp.Success)
             throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
     }
@@ -222,7 +237,8 @@ public class OpenSearchService
     public async Task DeleteDocumentAsync(string indexName, string id)
     {
         EnsureConnected();
-        var resp = await _client!.LowLevel.DeleteAsync<StringResponse>(indexName, id);
+        var p = new DeleteRequestParameters { Refresh = Refresh.True };
+        var resp = await _client!.LowLevel.DeleteAsync<StringResponse>(indexName, id, p);
         if (!resp.Success)
             throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
     }
@@ -246,13 +262,213 @@ public class OpenSearchService
             throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.ServerError?.ToString());
     }
 
+    public async Task<bool> IndexExistsAsync(string indexName)
+    {
+        EnsureConnected();
+        var resp = await _client!.Indices.ExistsAsync(indexName);
+        return resp.Exists;
+    }
+
     public async Task<string> GetMappingAsync(string indexName)
     {
         EnsureConnected();
         var resp = await _client!.LowLevel.Indices.GetMappingAsync<StringResponse>(indexName);
         if (!resp.Success)
             throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
-        return JObject.Parse(resp.Body).ToString(Formatting.Indented);
+
+        var jObj = JObject.Parse(resp.Body);
+        // OpenSearch restituisce { "nome_indice": { "mappings": { ... } } }
+        // Estraiamo solo il contenuto di "mappings" per facilitare l'editing e il salvataggio
+        var mapping = jObj[indexName]?["mappings"] ?? jObj.First?.First?["mappings"] ?? jObj;
+
+        return mapping.ToString(Formatting.Indented);
+    }
+
+    public async Task UpdateMappingAsync(string indexName, string mappingJson)
+    {
+        EnsureConnected();
+        var resp = await _client!.LowLevel.Indices.PutMappingAsync<StringResponse>(indexName, PostData.String(mappingJson));
+        if (!resp.Success)
+        {
+            var errorInfo = !string.IsNullOrWhiteSpace(resp.Body) ? resp.Body : resp.OriginalException?.Message ?? "Errore sconosciuto";
+            throw new InvalidOperationException($"Errore aggiornamento mapping: {errorInfo}");
+        }
+    }
+
+    public async Task RefreshIndexAsync(string indexName)
+    {
+        EnsureConnected();
+        await _client!.LowLevel.Indices.RefreshAsync<StringResponse>(indexName);
+    }
+
+    /// <summary>
+    /// Restituisce il numero di documenti che contengono almeno uno dei campi specificati (per path, es. "properties.d").
+    /// Il path viene normalizzato rimuovendo il prefisso "properties." ricorsivo per ottenere il nome del campo OpenSearch.
+    /// </summary>
+    public async Task<long> CountDocumentsWithFieldAsync(string indexName, string fieldPath)
+    {
+        EnsureConnected();
+        // Normalizza il path: rimuove i segmenti "properties" lasciando solo i nomi campo
+        var parts = fieldPath.Split('.').Where(p => p != "properties").ToArray();
+        var osField = string.Join(".", parts);
+
+        var query = $"{{\"query\":{{\"exists\":{{\"field\":\"{osField}\"}}}}}}";
+        var resp = await _client!.LowLevel.CountAsync<StringResponse>(indexName, PostData.String(query));
+        if (!resp.Success) return 0;
+        return JObject.Parse(resp.Body)["count"]?.Value<long>() ?? 0;
+    }
+
+    public async Task ReindexAsync(string source, string target)
+    {
+        EnsureConnected();
+        var resp = await _client!.ReindexOnServerAsync(r => r
+            .Source(s => s.Index(source))
+            .Destination(d => d.Index(target))
+            .WaitForCompletion(true)
+        );
+
+        if (!resp.IsValid)
+            throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.DebugInformation);
+    }
+
+    public async Task CreateIndexWithMappingAsync(string indexName, string mappingJson, JToken settings)
+    {
+        EnsureConnected();
+        var body = new JObject();
+        body["mappings"] = JObject.Parse(mappingJson);
+        body["settings"] = settings;
+
+        var resp = await _client!.LowLevel.Indices.CreateAsync<StringResponse>(indexName, PostData.String(body.ToString(Formatting.None)));
+        if (!resp.Success)
+            throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
+    }
+
+    public async Task ExportDocumentsAsync(string indexName, System.IO.Stream outputStream, Action<long>? onProgress = null)
+    {
+        EnsureConnected();
+        using var writer = new System.IO.StreamWriter(outputStream);
+
+        // Usiamo il LowLevel client per evitare problemi di deserializzazione del client ad alto livello (es. hits.total come oggetto o numero)
+        var searchResponse = await _client!.LowLevel.SearchAsync<StringResponse>(
+            indexName, 
+            PostData.String("{\"size\":1000,\"query\":{\"match_all\":{}}}"), 
+            new OpenSearch.Net.SearchRequestParameters { Scroll = TimeSpan.FromMinutes(1) });
+
+        if (!searchResponse.Success)
+            throw new InvalidOperationException(searchResponse.OriginalException?.Message ?? searchResponse.Body);
+
+        var jObj = JObject.Parse(searchResponse.Body);
+        long exported = 0;
+        var scrollId = jObj["_scroll_id"]?.ToString();
+        var hitsList = jObj["hits"]?["hits"]?.Children<JObject>().ToList();
+
+        while (hitsList != null && hitsList.Count > 0)
+        {
+            foreach (var hit in hitsList)
+            {
+                var source = hit["_source"];
+                if (source != null)
+                {
+                    await writer.WriteLineAsync(source.ToString(Formatting.None));
+                    exported++;
+                }
+            }
+            onProgress?.Invoke(exported);
+
+            if (string.IsNullOrEmpty(scrollId)) break;
+
+            var scrollResponse = await _client!.LowLevel.ScrollAsync<StringResponse>(
+                PostData.String($"{{\"scroll\":\"1m\",\"scroll_id\":\"{scrollId}\"}}"));
+
+            if (!scrollResponse.Success) break;
+
+            jObj = JObject.Parse(scrollResponse.Body);
+            scrollId = jObj["_scroll_id"]?.ToString();
+            hitsList = jObj["hits"]?["hits"]?.Children<JObject>().ToList();
+        }
+
+        if (!string.IsNullOrEmpty(scrollId))
+        {
+            await _client!.LowLevel.ClearScrollAsync<StringResponse>(
+                PostData.String($"{{\"scroll_id\":[\"{scrollId}\"]}}"));
+        }
+
+        await writer.FlushAsync();
+    }
+
+    public async Task ImportDocumentsAsync(string indexName, System.IO.Stream inputStream, Action<long>? onProgress = null)
+    {
+        EnsureConnected();
+        using var reader = new System.IO.StreamReader(inputStream);
+        var batch = new List<string>();
+        long imported = 0;
+
+        while (!reader.EndOfStream)
+        {
+            var line = await reader.ReadLineAsync();
+            if (string.IsNullOrWhiteSpace(line)) continue;
+            
+            batch.Add(line);
+
+            if (batch.Count >= 1000)
+            {
+                await SendBulkAsync(indexName, batch);
+                imported += batch.Count;
+                onProgress?.Invoke(imported);
+                batch.Clear();
+            }
+        }
+
+        if (batch.Any())
+        {
+            await SendBulkAsync(indexName, batch);
+            imported += batch.Count;
+            onProgress?.Invoke(imported);
+        }
+    }
+
+    private async Task SendBulkAsync(string indexName, List<string> jsonDocuments)
+    {
+        var bulkBody = new List<string>();
+        foreach (var doc in jsonDocuments)
+        {
+            bulkBody.Add(JsonConvert.SerializeObject(new { index = new { _index = indexName } }));
+            bulkBody.Add(doc);
+        }
+
+        var resp = await _client!.LowLevel.BulkAsync<StringResponse>(PostData.MultiJson(bulkBody));
+        if (!resp.Success)
+            throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
+    }
+
+    public async Task<JToken> GetRawIndexSettingsAsync(string indexName)
+    {
+        EnsureConnected();
+        var resp = await _client!.LowLevel.Indices.GetSettingsAsync<StringResponse>(indexName);
+        if (!resp.Success)
+            throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
+
+        var jObj = JObject.Parse(resp.Body);
+        var settings = jObj[indexName]?["settings"] ?? jObj.First?.First?["settings"] ?? new JObject();
+
+        // Rimuoviamo settings creati internamente che non possono essere inclusi nel create
+        if (settings is JObject sObj)
+        {
+            if (sObj["index"] != null)
+            {
+                var indexPart = sObj["index"] as JObject;
+                if (indexPart != null)
+                {
+                    indexPart.Remove("creation_date");
+                    indexPart.Remove("uuid");
+                    indexPart.Remove("version");
+                    indexPart.Remove("provided_name");
+                    indexPart.Remove("creation_date_string");
+                }
+            }
+        }
+
+        return settings;
     }
 
     public async Task<string> GetIndexSettingsAsync(string indexName)
@@ -271,6 +487,13 @@ public class OpenSearchService
         if (!resp.Success)
             throw new InvalidOperationException(resp.OriginalException?.Message ?? resp.Body);
         return JObject.Parse(resp.Body).ToString(Formatting.Indented);
+    }
+
+    public async Task<long> GetTotalDocsCountAsync(string indexName)
+    {
+        EnsureConnected();
+        var resp = await _client!.CountAsync<DocumentResult>(c => c.Index(indexName));
+        return resp.Count;
     }
 
     private void EnsureConnected()

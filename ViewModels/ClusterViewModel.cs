@@ -24,11 +24,13 @@ public partial class ClusterViewModel : BaseViewModel
         try
         {
             Health = await _service.GetClusterHealthAsync();
-            SetStatus($"Cluster '{Health.ClusterName}' — Stato: {Health.Status}");
+            SetStatus(string.Format(GetStr("StrClusterStatusFormat"), Health.ClusterName, Health.Status));
         }
         catch (Exception ex) { SetStatus(ex.Message, true); }
         finally { IsBusy = false; }
     }
+
+    private string GetStr(string key) => System.Windows.Application.Current.FindResource(key) as string ?? key;
 
     [RelayCommand]
     private async Task RefreshAsync() => await LoadAsync();

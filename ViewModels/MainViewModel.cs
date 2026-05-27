@@ -108,7 +108,8 @@ public partial class MainViewModel : BaseViewModel
         if (dialog.ShowDialog() == true && dialog.Result != null)
         {
             _settingsStorage.Save(dialog.Result);
-            SetStatus("Impostazioni salvate");
+            App.SetLanguage(dialog.Result.Language);
+            SetStatus(GetStr("StrSettingsSaved"));
         }
     }
 
@@ -140,14 +141,19 @@ public partial class MainViewModel : BaseViewModel
     private void RemoveConnection(ConnectionInfo? info)
     {
         if (info == null) return;
-        if (MessageBox.Show($"Rimuovere la connessione '{info.Name}'?", "Conferma",
-            MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes)
+        
+        ConfirmMessage = string.Format(GetStr("StrConfirmDeleteConn"), info.Name);
+        PendingConfirmAction = async () =>
         {
             if (_searchService.CurrentConnection?.Id == info.Id)
                 DisconnectCommand.Execute(null);
+            
             Connections.Remove(info);
             _storage.Save(Connections);
-        }
+            SetStatus(GetStr("StrFavoriteRemoved"));
+            await Task.CompletedTask;
+        };
+        IsConfirmVisible = true;
     }
 
     [RelayCommand]
@@ -155,13 +161,13 @@ public partial class MainViewModel : BaseViewModel
     {
         if (info == null) return;
         IsBusy = true;
-        SetStatus("Connessione in corso...");
+        SetStatus(GetStr("StrConnecting"));
         var (success, message) = await _searchService.ConnectAsync(info);
         IsBusy = false;
         if (success)
         {
             IsConnected = true;
-            SetStatus($"Connesso a {info.Name}");
+            SetStatus(string.Format(GetStr("StrConnectedTo"), info.Name));
             SelectedConnection = info;
             await RefreshIndicesAsync();
             await LoadClusterHealthAsync();
@@ -183,7 +189,7 @@ public partial class MainViewModel : BaseViewModel
         Indices.Clear();
         ClusterHealth = null;
         ActiveView = "welcome";
-        SetStatus("Disconnesso");
+        SetStatus(GetStr("StrDisconnected"));
     }
 
     [RelayCommand]
@@ -191,6 +197,7 @@ public partial class MainViewModel : BaseViewModel
     {
         if (!_searchService.IsConnected || SelectedConnection == null) return;
         IsBusy = true;
+        SetStatus(GetStr("StrUpdatingIndices"));
         try
         {
             var list = await _searchService.GetIndicesAsync();
@@ -203,7 +210,7 @@ public partial class MainViewModel : BaseViewModel
             foreach (var i in list) Indices.Add(i);
             OnPropertyChanged(nameof(FavoriteIndices));
             OnPropertyChanged(nameof(NormalIndices));
-            SetStatus($"{list.Count} indici trovati");
+            SetStatus(string.Format(GetStr("StrIndicesFound"), list.Count));
         }
         catch (Exception ex)
         {
@@ -222,9 +229,20 @@ public partial class MainViewModel : BaseViewModel
     private async Task OpenIndexAsync(IndexInfo? index)
     {
         if (index == null) return;
-        SelectedIndex = index;
-        ActiveView = "index";
-        await IndexViewModel.LoadAsync(index.Name, index.DocsCount, index.StoreSizeDisplay);
+        IsBusy = true;
+        SetStatus(string.Format(GetStr("StrOpeningIndex"), index.Name));
+        try
+        {
+            SelectedIndex = index;
+            ActiveView = "index";
+            await IndexViewModel.LoadAsync(index.Name, index.DocsCount, index.StoreSizeDisplay);
+            SetStatus(GetStr("StrIndexLoaded"));
+        }
+        catch (Exception ex)
+        {
+            SetStatus(ex.Message, true);
+        }
+        finally { IsBusy = false; }
     }
 
     [RelayCommand]
@@ -254,7 +272,7 @@ public partial class MainViewModel : BaseViewModel
             {
                 await _searchService.CreateIndexAsync(dialog.IndexName, dialog.Shards, dialog.Replicas);
                 await RefreshIndicesAsync();
-                SetStatus($"Indice '{dialog.IndexName}' creato con successo");
+                SetStatus(string.Format(GetStr("StrIndexCreated"), dialog.IndexName));
             }
             catch (Exception ex)
             {
@@ -268,18 +286,23 @@ public partial class MainViewModel : BaseViewModel
     private async Task DeleteIndexAsync(IndexInfo? index)
     {
         if (index == null) return;
-        if (MessageBox.Show($"Eliminare definitivamente l'indice '{index.Name}'?\nQuesta operazione non può essere annullata.",
-            "Conferma eliminazione", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes)
-            return;
-        IsBusy = true;
-        try
+        
+        ConfirmMessage = string.Format(GetStr("StrConfirmDeleteIndex"), index.Name);
+        PendingConfirmAction = async () => 
         {
-            await _searchService.DeleteIndexAsync(index.Name);
-            await RefreshIndicesAsync();
-            if (SelectedIndex?.Name == index.Name) { SelectedIndex = null; ActiveView = "cluster"; }
-            SetStatus($"Indice '{index.Name}' eliminato");
-        }
-        catch (Exception ex) { SetStatus(ex.Message, true); }
-        finally { IsBusy = false; }
+            IsBusy = true;
+            try
+            {
+                await _searchService.DeleteIndexAsync(index.Name);
+                await RefreshIndicesAsync();
+                if (SelectedIndex?.Name == index.Name) { SelectedIndex = null; ActiveView = "cluster"; }
+                SetStatus(string.Format(GetStr("StrIndexDeleted"), index.Name));
+            }
+            catch (Exception ex) { SetStatus(ex.Message, true); }
+            finally { IsBusy = false; }
+        };
+        IsConfirmVisible = true;
     }
+
+    private string GetStr(string key) => Application.Current.FindResource(key) as string ?? key;
 }

@@ -4,6 +4,7 @@
         xmlns:vm="clr-namespace:OpenSearchGUI.ViewModels"
         xmlns:views="clr-namespace:OpenSearchGUI.Views"
         Title="OpenSearch GUI" Height="780" Width="1280" MinWidth="900" MinHeight="600"
+        WindowState="Maximized"
         Background="{StaticResource ContentBgBrush}"
         FontFamily="Segoe UI">
 
@@ -36,13 +37,13 @@
                     <StackPanel>
                         <TextBlock Text="OpenSearch GUI" FontSize="17" FontWeight="Bold"
                                    Foreground="White"/>
-                        <TextBlock Text="Cluster Manager" FontSize="11" Foreground="#6B8BA4" Margin="0,2,0,0"/>
+                        <TextBlock Text="{DynamicResource StrClusterManager}" FontSize="11" Foreground="#6B8BA4" Margin="0,2,0,0"/>
                     </StackPanel>
                     <Button Grid.Column="1" Content="⚙" Style="{StaticResource IconButtonStyle}"
                             Foreground="#6B8BA4" FontSize="18" Padding="4"
                             VerticalAlignment="Top"
                             Command="{Binding OpenSettingsCommand}"
-                            ToolTip="Impostazioni IA"/>
+                            ToolTip="{DynamicResource StrSettings}"/>
                 </Grid>
             </Border>
 
@@ -56,12 +57,12 @@
                             <ColumnDefinition Width="*"/>
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
-                        <TextBlock Text="CONNESSIONI" FontSize="10" FontWeight="Bold"
+                        <TextBlock Text="{DynamicResource StrConnections}" FontSize="10" FontWeight="Bold"
                                    Foreground="#4A6278" VerticalAlignment="Center" Margin="8,0,0,0"/>
                         <Button Grid.Column="1" Content="+" Style="{StaticResource IconButtonStyle}"
                                 Foreground="#4A90D9" FontSize="18" Width="26" Height="26"
                                 Command="{Binding AddConnectionCommand}"
-                                ToolTip="Nuova connessione"/>
+                                ToolTip="{DynamicResource StrNewConnection}"/>
                     </Grid>
 
                     <ItemsControl ItemsSource="{Binding Connections}">
@@ -106,14 +107,14 @@
                                                 Command="{Binding DataContext.ConnectCommand,
                                                     RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}"
-                                                ToolTip="Connetti"/>
+                                                ToolTip="{DynamicResource StrConnect}"/>
                                         <Button Grid.Column="3" Content="✎" Width="22" Height="22"
                                                 Style="{StaticResource IconButtonStyle}"
                                                 Foreground="#6B8BA4" FontSize="12"
                                                 Command="{Binding DataContext.EditConnectionCommand,
                                                     RelativeSource={RelativeSource AncestorType=Window}}"
                                                 CommandParameter="{Binding}"
-                                                ToolTip="Modifica"/>
+                                                ToolTip="{DynamicResource StrEdit}"/>
                                     </Grid>
                                 </Border>
                             </DataTemplate>
@@ -129,23 +130,23 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBlock Text="INDICI" FontSize="10" FontWeight="Bold"
+                            <TextBlock Text="{DynamicResource StrIndices}" FontSize="10" FontWeight="Bold"
                                        Foreground="#4A6278" VerticalAlignment="Center" Margin="8,0,0,0"/>
                             <Button Grid.Column="1" Content="+" Style="{StaticResource IconButtonStyle}"
                                     Foreground="#4A90D9" FontSize="18" Width="26" Height="26"
-                                    Command="{Binding CreateIndexCommand}" ToolTip="Nuovo indice"/>
+                                    Command="{Binding CreateIndexCommand}" ToolTip="{DynamicResource StrNewIndex}"/>
                             <Button Grid.Column="2" Content="↺" Style="{StaticResource IconButtonStyle}"
                                     Foreground="#6B8BA4" FontSize="14" Width="26" Height="26"
-                                    Command="{Binding RefreshIndicesCommand}" ToolTip="Aggiorna"/>
+                                    Command="{Binding RefreshIndicesCommand}" ToolTip="{DynamicResource StrRefresh}"/>
                         </Grid>
 
                            <TextBox Text="{Binding IndexFilterText, UpdateSourceTrigger=PropertyChanged}"
                                    Style="{StaticResource ModernTextBoxStyle}"
                                    Margin="8,0,8,8" Height="28" Padding="6,2" FontSize="11"
-                                   Tag="Filtra indici..." />
+                                   Tag="{DynamicResource StrFilterIndices}" />
 
-                         <!-- Sezione Preferiti -->
-                         <TextBlock Text="PREFERITI" Foreground="#4A6278" FontSize="10" FontWeight="Bold" Margin="10,4,0,4"
+                          <!-- Sezione Preferiti -->
+                          <TextBlock Text="{DynamicResource StrFavorites}" Foreground="#4A6278" FontSize="10" FontWeight="Bold" Margin="10,4,0,4"
                                     Visibility="{Binding FavoriteIndices, Converter={StaticResource NullToVisConverter}}"/>
                          <ItemsControl ItemsSource="{Binding FavoriteIndices}">
                              <ItemsControl.ItemTemplate>
@@ -181,9 +182,9 @@
                                                      </Button>
                                                  </Grid>
                                                  <TextBlock Foreground="#4A6278" FontSize="10">
-                                                     <Run Text="{Binding DocsCount, StringFormat='{}{0:N0} docs', Mode=OneWay}"/>
-                                                     <Run Text=" · "/>
-                                                     <Run Text="{Binding StoreSizeDisplay, Mode=OneWay}"/>
+                                                    <Run Text="{Binding DocsCount, StringFormat='{}{0:N0}', Mode=OneWay}"/>
+                                                    <Run Text=" "/><Run Text="{DynamicResource StrDocs}"/><Run Text=" · "/>
+                                                    <Run Text="{Binding StoreSizeDisplay, Mode=OneWay}"/>
                                                  </TextBlock>
                                              </StackPanel>
                                              <Button Grid.Column="2" Content="🗑" Style="{StaticResource IconButtonStyle}" Width="22" Height="22" Foreground="#6B3A3A" FontSize="11"
@@ -198,7 +199,7 @@
                          <Border Height="1" Background="#263347" Margin="10,8" Visibility="{Binding FavoriteIndices, Converter={StaticResource NullToVisConverter}}"/>
 
                          <!-- Sezione Altri Indici -->
-                         <TextBlock Text="ALTRI INDICI" Foreground="#4A6278" FontSize="10" FontWeight="Bold" Margin="10,8,0,4"/>
+                         <TextBlock Text="{DynamicResource StrOtherIndices}" Foreground="#4A6278" FontSize="10" FontWeight="Bold" Margin="10,8,0,4"/>
                          <ItemsControl ItemsSource="{Binding NormalIndices}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -243,8 +244,8 @@
                                                     </Button>
                                                 </Grid>
                                                 <TextBlock Foreground="#4A6278" FontSize="10">
-                                                    <Run Text="{Binding DocsCount, StringFormat='{}{0:N0} docs', Mode=OneWay}"/>
-                                                    <Run Text=" · "/>
+                                                    <Run Text="{Binding DocsCount, StringFormat='{}{0:N0}', Mode=OneWay}"/>
+                                                    <Run Text=" "/><Run Text="{DynamicResource StrDocs}"/><Run Text=" · "/>
                                                     <Run Text="{Binding StoreSizeDisplay, Mode=OneWay}"/>
                                                 </TextBlock>
                                             </StackPanel>
@@ -266,14 +267,14 @@
                                 Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisConverter}}">
                         <Ellipse Width="8" Height="8" Fill="{StaticResource SuccessBrush}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding SelectedConnection.Name}" Foreground="#CBD5E0" FontSize="11"/>
-                        <Button Content="Disconnetti" Style="{StaticResource IconButtonStyle}"
+                        <Button Content="{DynamicResource StrDisconnect}" Style="{StaticResource IconButtonStyle}"
                                 Foreground="{StaticResource DangerBrush}" FontSize="10"
                                 Margin="8,0,0,0" Command="{Binding DisconnectCommand}"/>
                     </StackPanel>
                     <StackPanel Orientation="Horizontal" Margin="0,0,0,4"
                                 Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisConverter}}">
                         <Ellipse Width="8" Height="8" Fill="#4A6278" Margin="0,0,6,0" VerticalAlignment="Center"/>
-                        <TextBlock Text="Non connesso" Foreground="#4A6278" FontSize="11"/>
+                        <TextBlock Text="{DynamicResource StrNotConnected}" Foreground="#4A6278" FontSize="11"/>
                     </StackPanel>
                     <TextBlock Text="{Binding StatusMessage}" Foreground="#6B8BA4" FontSize="10"
                                TextTrimming="CharacterEllipsis"/>
@@ -302,17 +303,29 @@
                         <ColumnDefinition Width="Auto"/>
                     </Grid.ColumnDefinitions>
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <Button Content="← Torna" Style="{StaticResource SecondaryButtonStyle}"
+                        <Button Content="{DynamicResource StrBack}" Style="{StaticResource SecondaryButtonStyle}"
                                 Padding="10,5" FontSize="12" Margin="0,0,12,0"
                                 Command="{Binding GoBackCommand}"
                                 Visibility="{Binding ActiveView, Converter={StaticResource StringEqualsVisConverter}, ConverterParameter='query'}"/>
-                        <Button Content="🌐  Cluster" Style="{StaticResource SecondaryButtonStyle}"
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
                                 Padding="10,5" FontSize="12" Margin="0,0,6,0"
-                                Command="{Binding ShowClusterViewCommand}"/>
-                        <Button Content="⚡  Query" Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding ShowClusterViewCommand}">
+                            <Button.Content>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🌐  "/><TextBlock Text="{DynamicResource StrCluster}"/>
+                                </StackPanel>
+                            </Button.Content>
+                        </Button>
+                        <Button Style="{StaticResource SecondaryButtonStyle}"
                                 Padding="10,5" FontSize="12" Margin="0,0,6,0"
                                 Command="{Binding ShowQueryViewCommand}"
-                                IsEnabled="{Binding IsConnected}"/>
+                                IsEnabled="{Binding IsConnected}">
+                            <Button.Content>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="⚡  "/><TextBlock Text="{DynamicResource StrQuery}"/>
+                                </StackPanel>
+                            </Button.Content>
+                        </Button>
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <ProgressBar IsIndeterminate="True" Width="80" Height="4" Margin="0,0,10,0"
@@ -331,12 +344,12 @@
                 <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center"
                             Visibility="{Binding IsConnected, Converter={StaticResource InverseBoolToVisConverter}}">
                     <TextBlock Text="🔍" FontSize="56" HorizontalAlignment="Center" Margin="0,0,0,16"/>
-                    <TextBlock Text="OpenSearch GUI" FontSize="28" FontWeight="Bold"
+                    <TextBlock Text="{DynamicResource StrWelcomeTitle}" FontSize="28" FontWeight="Bold"
                                Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
-                    <TextBlock Text="Seleziona una connessione dalla barra laterale e premi ▶ per iniziare"
+                    <TextBlock Text="{DynamicResource StrWelcomeMessage}"
                                Foreground="{StaticResource TextSecondaryBrush}" FontSize="14"
                                HorizontalAlignment="Center" Margin="0,12,0,24"/>
-                    <Button Content="+ Nuova Connessione" Style="{StaticResource PrimaryButtonStyle}"
+                    <Button Content="{DynamicResource StrPlusNewConnection}" Style="{StaticResource PrimaryButtonStyle}"
                             HorizontalAlignment="Center" Padding="20,10" FontSize="14"
                             Command="{Binding AddConnectionCommand}"/>
                 </StackPanel>
@@ -361,6 +374,80 @@
                         RelativeSource={RelativeSource AncestorType=Window},
                         Converter={StaticResource StringEqualsVisConverter},
                         ConverterParameter=query}"/>
+            </Grid>
+        </Grid>
+
+        <!-- ── GLOBAL OVERLAYS (Loading, Confirmation, Error) ── -->
+        <Grid Grid.ColumnSpan="3" Panel.ZIndex="2000">
+            <!-- LOADING OVERLAY -->
+            <Grid Visibility="{Binding IsBusy, Converter={StaticResource BoolToVisConverter}}">
+                <Border Background="#CC000000">
+                    <Border Background="White" CornerRadius="12" Padding="30,40"
+                            VerticalAlignment="Center" HorizontalAlignment="Center"
+                            Width="260" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="40" Opacity="0.3" ShadowDepth="0"/>
+                        </Border.Effect>
+                        <StackPanel>
+                            <ProgressBar IsIndeterminate="True" Height="4" Margin="0,0,0,24" Foreground="{StaticResource AccentBrush}"/>
+                            <TextBlock Text="{DynamicResource StrProcessing}" FontSize="14" FontWeight="SemiBold" 
+                                       Foreground="{StaticResource TextPrimaryBrush}" HorizontalAlignment="Center"/>
+                            <TextBlock Text="{Binding StatusMessage}" FontSize="12" Foreground="{StaticResource TextSecondaryBrush}" 
+                                       Margin="0,8,0,0" TextAlignment="Center" TextWrapping="Wrap" MaxWidth="200"/>
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </Grid>
+
+            <!-- CONFIRM OVERLAY -->
+            <Grid Visibility="{Binding IsConfirmVisible, Converter={StaticResource BoolToVisConverter}}">
+                <Border Background="#88000000">
+                    <Border Background="White" CornerRadius="12" Padding="24"
+                            VerticalAlignment="Center" HorizontalAlignment="Center"
+                            MaxWidth="500" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="40" Opacity="0.4" ShadowDepth="0"/>
+                        </Border.Effect>
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource StrConfirmRequest}" FontSize="18" FontWeight="Bold" Margin="0,0,0,12" Foreground="{StaticResource DangerBrush}"/>
+                            <TextBlock Text="{Binding ConfirmMessage}" FontSize="14" Foreground="{StaticResource TextPrimaryBrush}" TextWrapping="Wrap" Margin="0,0,0,24"/>
+
+
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button Content="{DynamicResource StrCancel}" Style="{StaticResource SecondaryButtonStyle}"
+                                        Padding="16,8" Command="{Binding CancelConfirmCommand}"/>
+                                <Button Content="{DynamicResource StrConfirm}" Style="{StaticResource DangerButtonStyle}"
+                                        Padding="16,8" Margin="12,0,0,0"
+                                        Command="{Binding ExecuteConfirmActionCommand}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                </Border>
+            </Grid>
+
+            <!-- ERROR OVERLAY -->
+            <Grid Visibility="{Binding IsErrorDialogVisible, Converter={StaticResource BoolToVisConverter}}">
+                <Border Background="#88000000">
+                    <Border Background="White" CornerRadius="12" Padding="24"
+                            VerticalAlignment="Center" HorizontalAlignment="Center"
+                            MaxWidth="600" BorderBrush="{StaticResource BorderBrush}" BorderThickness="1">
+                        <Border.Effect>
+                            <DropShadowEffect BlurRadius="40" Opacity="0.4" ShadowDepth="0"/>
+                        </Border.Effect>
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource StrError}" FontSize="18" FontWeight="Bold" Margin="0,0,0,12" Foreground="{StaticResource DangerBrush}"/>
+                            <Border Background="#FFEBEE" Padding="12" CornerRadius="6" Margin="0,0,0,20">
+                                <ScrollViewer MaxHeight="300" VerticalScrollBarVisibility="Auto">
+                                    <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap" 
+                                               FontFamily="{StaticResource MonoFont}" Foreground="#B71C1C"/>
+                                </ScrollViewer>
+                            </Border>
+                            <Button Content="{DynamicResource StrClose}" HorizontalAlignment="Right"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Padding="24,8" Command="{Binding CloseErrorDialogCommand}"/>
+                        </StackPanel>
+                    </Border>
+                </Border>
             </Grid>
         </Grid>
     </Grid>
